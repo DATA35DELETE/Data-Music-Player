@@ -9,9 +9,28 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(taglib)
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Core Network Multimedia Concurrent Svg DBus)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Core Network Multimedia Concurrent Svg DBus)
+set(QT_COMPONENTS Widgets Core Network Multimedia Concurrent Svg)
+set(PLATFORM_SOURCES "")
+set(PLATFORM_LIBS "")
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    list(APPEND QT_COMPONENTS DBus)
+    list(APPEND PLATFORM_SOURCES mprisplayer.h mprisplayer.cpp)
+endif()
+
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS ${QT_COMPONENTS})
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS ${QT_COMPONENTS})
+
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    list(APPEND PLATFORM_LIBS Qt${QT_VERSION_MAJOR}::DBus)
+endif()
+
+find_package(taglib QUIET)
+if(taglib_FOUND AND TARGET TagLib::tag)
+    list(APPEND PLATFORM_LIBS TagLib::tag)
+else()
+    message(WARNING "TagLib bulunamadı; TagLib desteği devre dışı bırakıldı.")
+endif()
 
 set(PROJECT_SOURCES
         main.cpp
@@ -20,38 +39,35 @@ set(PROJECT_SOURCES
         mainwindow.ui
         datathemeconfigurer.cpp
         datathemeconfigurer.h
+        musiccard.h musiccard.cpp musiccard.ui
+        musicremove.h musicremove.cpp musicremove.ui
+        playlistadd.h playlistadd.cpp playlistadd.ui
+        about.h about.cpp about.ui
+        assets.qrc
+        ${PLATFORM_SOURCES}
 )
 
-if(WIN32)
-    set(APP_ICON_RESOURCE "${CMAKE_CURRENT_SOURCE_DIR}/uygulama_ico.rc")
+if(WIN32 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/uygulama_ico.rc")
+    list(APPEND PROJECT_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/uygulama_ico.rc")
 endif()
 
-add_subdirectory(3rdparty/QHotkey)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/QHotkey/CMakeLists.txt")
+    add_subdirectory(3rdparty/QHotkey)
+    if(TARGET QHotkey::QHotkey)
+        list(APPEND PLATFORM_LIBS QHotkey::QHotkey)
+    endif()
+endif()
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     qt_add_executable(dataMusicPlayer
         MANUAL_FINALIZATION
         ${PROJECT_SOURCES}
-        assets.qrc
-        musiccard.h musiccard.cpp musiccard.ui
-        musicremove.h musicremove.cpp musicremove.ui
-        playlistadd.h playlistadd.cpp playlistadd.ui
-        about.h about.cpp about.ui
-        ${APP_ICON_RESOURCE}
-        mprisplayer.h mprisplayer.cpp
-
     )
-# Define target properties for Android with Qt 6 as:
-#    set_property(TARGET dataMusicPlayer APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
-#                 ${CMAKE_CURRENT_SOURCE_DIR}/android)
-# For more information, see https://doc.qt.io/qt-6/qt-add-executable.html#target-creation
 else()
     if(ANDROID)
         add_library(dataMusicPlayer SHARED
             ${PROJECT_SOURCES}
         )
-# Define properties for Android with Qt 5 after find_package() calls as:
-#    set(ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android")
     else()
         add_executable(dataMusicPlayer
             ${PROJECT_SOURCES}
@@ -59,14 +75,28 @@ else()
     endif()
 endif()
 
-target_link_libraries(dataMusicPlayer PRIVATE Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Core Qt${QT_VERSION_MAJOR}::Multimedia TagLib::tag Qt${QT_VERSION_MAJOR}::Concurrent Qt${QT_VERSION_MAJOR}::Svg QHotkey::QHotkey Qt${QT_VERSION_MAJOR}::DBus)
+target_link_libraries(dataMusicPlayer PRIVATE
+    Qt${QT_VERSION_MAJOR}::Widgets
+    Qt${QT_VERSION_MAJOR}::Network
+    Qt${QT_VERSION_MAJOR}::Core
+    Qt${QT_VERSION_MAJOR}::Multimedia
+    Qt${QT_VERSION_MAJOR}::Concurrent
+    Qt${QT_VERSION_MAJOR}::Svg
+    ${PLATFORM_LIBS}
+)
 
-# Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
-# If you are developing for iOS or macOS you should consider setting an
-# explicit, fixed bundle identifier manually though.
-if(${QT_VERSION} VERSION_LESS 6.1.0)
-  set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.example.dataMusicPlayer)
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_compile_definitions(dataMusicPlayer PRIVATE HAS_MPRIS=1)
 endif()
+
+if(taglib_FOUND AND TARGET TagLib::tag)
+    target_compile_definitions(dataMusicPlayer PRIVATE HAS_TAGLIB=1)
+endif()
+
+if(${QT_VERSION} VERSION_LESS 6.1.0)
+    set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.example.dataMusicPlayer)
+endif()
+
 set_target_properties(dataMusicPlayer PROPERTIES
     ${BUNDLE_ID_OPTION}
     MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}

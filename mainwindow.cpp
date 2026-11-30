@@ -102,7 +102,7 @@ MainWindow::MainWindow(QWidget *parent)
     {
         if(muzikYollariFile.open(QFile::OpenModeFlag::WriteOnly))
         {
-            QTextStream(&muzikYollariFile) << QStandardPaths::writableLocation(QStandardPaths::MusicLocation) << "\n" << QString::fromStdString(QDir("../downloads").absolutePath().toStdString());
+            QTextStream(&muzikYollariFile) << QStandardPaths::writableLocation(QStandardPaths::MusicLocation) << QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) << "\n" << QString::fromStdString(QDir("../downloads").absolutePath().toStdString());
         }
     }
     muzikYollariFile.close();
@@ -1366,7 +1366,7 @@ void MainWindow::allMusicRead()
             connect(anaWidget, &QWidget::customContextMenuRequested, this,[=](QPoint pos){
                 QMenu contextMenu(this);
 
-                QAction *favori = contextMenu.addAction("Favori");
+                /*QAction *favori = contextMenu.addAction("Favori");
                 if(favoriler.contains(musics.at(i)))
                 {
                     configurer->setIcon(favori, QString::fromUtf8(":/assets/icons/check.svg"));
@@ -1391,7 +1391,7 @@ void MainWindow::allMusicRead()
                         favoriler.append(musics.at(i));
                         writeFaw();
                     }
-                });
+                });*/
 
                 QMenu *playlistMenu = contextMenu.addMenu("Oynatma Listesine Ekle");
                 for (auto ii : playlists) {
@@ -1510,6 +1510,39 @@ void MainWindow::allMusicRead()
             nameLabel->setText(QFileInfo(playlistsMusics.at(i)).fileName().remove(".mp3").remove(".opus").remove(".m4a"));
         nameLabel->setWordWrap(true);
         anaLayout->addWidget(nameLabel);
+
+        if(!isPlaylists)
+        {
+            QPushButton *fawButton = new QPushButton;
+            if(favoriler.contains(musics.at(i)))
+            {
+                configurer->setIcon(fawButton, QString::fromUtf8(":/assets/icons/heart.svg"));
+            }
+            else
+            {
+                configurer->setIcon(fawButton, QString::fromUtf8(":/assets/icons/unheart.svg"));
+            }
+            fawButton->setIconSize(QSize(28,28));
+            connect(fawButton, &QPushButton::clicked, this,
+            [=](){
+                if(favoriler.contains(musics.at(i)))
+                {
+                    configurer->setIcon(fawButton, QString::fromUtf8(":/assets/icons/unheart.svg"));
+
+                    favoriler.removeOne(musics.at(i));
+                    writeFaw();
+                   }
+                else
+                {
+                    configurer->setIcon(fawButton, QString::fromUtf8(":/assets/icons/heart.svg"));
+
+                    favoriler.append(musics.at(i));
+                    writeFaw();
+                }
+            });
+            fawButton->setMaximumWidth(33);
+            anaLayout->addWidget(fawButton);
+        }
 
         QPushButton *playButton = new QPushButton;
         playButton->setText("Oynat");

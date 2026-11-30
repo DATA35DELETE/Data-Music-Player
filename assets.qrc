@@ -18,5 +18,6 @@
         <file>assets/icons/heart.svg</file>
         <file>assets/icons/musicCard.svg</file>
         <file>assets/icons/download.svg</file>
+        <file>assets/icons/unheart.svg</file>
     </qresource>
 </RCC>
