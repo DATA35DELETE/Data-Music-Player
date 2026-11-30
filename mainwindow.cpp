@@ -2992,7 +2992,7 @@ void playlistadd::end()
     mainWindow->iconsUpdate();
 }
 
-// https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-win64-lgpl-9.0.zip
+// https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-win64-lgpl-9.0.zip
 
 bool MainWindow::ffmpegControl()
 {
@@ -3070,7 +3070,7 @@ void MainWindow::ffmpegDownload_clicked()
         mngr->deleteLater();
     });
 
-    mngr->get(QNetworkRequest(QUrl("https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-win64-lgpl-9.0.zip")));
+    mngr->get(QNetworkRequest(QUrl("https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-n9.0-latest-win64-lgpl-9.0.zip")));
 #else
 
     QMessageBox(QMessageBox::Icon::Question, "Uyarı!", "FFmpeg aracını indirmek için lütfen paket yöneticisinizi kullanın(örn: sudo apt install ffmpeg).").exec();
