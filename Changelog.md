@@ -1,3 +1,16 @@
+# Data Music Player 1.2.1v : Favorites & Build Optimization Update
+
+### ✨ Eklenenler
+- **Favori Butonu Desteği:** Oynatıcı arayüzüne parçaları hızlıca favorilere ekleyip çıkarabilmeyi sağlayan favori butonu eklendi.
+- **Varsayılan İndirilenler Dizini:** İlk açılışta sistemin **İndirilenler (`Downloads`)** klasörü otomatik olarak varsayılan müzik kütüphanesi dizinlerine eklendi.
+
+### 🐛 Düzeltilenler & İyileştirilenler
+- **Linux Derleme (Build) Düzeltmeleri:** Linux ortamlarında derleme sürecinde karşılaşılan bağımlılık ve yapılandırma sorunları giderildi.
+- **CMakeLists Optimizasyonu:** `CMakeLists.txt` dosyası farklı işletim sistemlerine (Linux, Windows vb.) özel derleme kuralları ve kütüphane yollarıyla daha kararlı çalışacak şekilde optimize edildi.
+- **Release Derleme Yapılandırması:** Dağıtım paketleri ve derleme çıktıları doğrudan optimize edilmiş **Release** sürüm profillerine göre yapılandırıldı.
+
+---
+
 # Data Music Player 1.2v : Opus and AAC Update
 
 ### ✨ Eklenenler
