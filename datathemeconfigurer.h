@@ -59,6 +59,7 @@ public:
     void setIcon(QPushButton*, QString);
     void setIcon(QLabel*, QString);
     void setIcon(QMainWindow*, QString);
+    void setIcon(QDialog*, QString);
     void setIcon(QMessageBox*, QString);
     void setIcon(QFileDialog*, QString);
     void setIcon(QAction*, QString);

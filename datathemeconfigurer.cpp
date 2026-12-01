@@ -398,7 +398,7 @@ void dataThemeConfigurer::setApplicationTheme(QApplication* appPtr, Themes userT
     }
     else if(userTheme == Themes::OrangeLight)
     {
-        qssFile = new QFile("dataTheme/orange-dark.qss");
+        qssFile = new QFile("dataTheme/orange-light.qss");
     }
     else if(userTheme == Themes::Default)
     {
@@ -811,4 +811,49 @@ void dataThemeConfigurer::setIcon(QFileDialog* fileDialogPtr, QString path)
     copyImage.close();
 
     fileDialogPtr->setWindowIcon(QIcon(QString("dataTheme/icons/").append(QFileInfo(path).fileName()).append(".svg")));
+}
+void dataThemeConfigurer::setIcon(QDialog* dialogPtr, QString path)
+{
+    QFile originalImage(path);
+    QString originalContext = "";
+
+    if (originalImage.open(QIODevice::ReadOnly)) {
+        originalContext = QString::fromUtf8(originalImage.readAll());
+        originalImage.close();
+    }
+
+    originalImage.close();
+
+    QString color = "";
+
+    if(theme == Themes::Black) color = "#FFFFFF";
+    else if(theme == Themes::White) color = "#111827";
+    else if(theme == Themes::GrayDark) color = "#B0B5C4";
+    else if(theme == Themes::GrayLigth) color = "#242830";
+    else if(theme == Themes::RedDark) color = "#FF1744";
+    else if(theme == Themes::RedLight) color = "#B71C1C";
+    else if(theme == Themes::GreenDark) color = "#00FF41";
+    else if(theme == Themes::GreenLight) color = "#1B5E20";
+    else if(theme == Themes::BlueDark) color = "#2979FF";
+    else if(theme == Themes::BlueLight) color = "#0D47A1";
+    else if(theme == Themes::CyanDark) color = "#00E5FF";
+    else if(theme == Themes::CyanLight) color = "#006064";
+    else if(theme == Themes::PurpleDark) color = "#D500F9";
+    else if(theme == Themes::PurpleLight) color = "#4A148C";
+    else if(theme == Themes::YellowDark) color = "#FFD600";
+    else if(theme == Themes::YellowLight) color = "#7F5F00";
+    else if(theme == Themes::OrangeDark) color = "#FF6D00";
+    else if(theme == Themes::OrangeLight) color = "#BF360C";
+    else if(theme == Themes::Default) color = "#FFFFFF";
+
+    originalContext.replace("currentColor", color);
+
+    QFile copyImage(QString("dataTheme/icons/").append(QFileInfo(path).fileName()).append(".svg"));
+    if(copyImage.open(QFile::WriteOnly))
+    {
+        QTextStream(&copyImage) << originalContext;
+    }
+    copyImage.close();
+
+    dialogPtr->setWindowIcon(QIcon(QString("dataTheme/icons/").append(QFileInfo(path).fileName()).append(".svg")));
 }

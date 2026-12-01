@@ -102,7 +102,7 @@ MainWindow::MainWindow(QWidget *parent)
     {
         if(muzikYollariFile.open(QFile::OpenModeFlag::WriteOnly))
         {
-            QTextStream(&muzikYollariFile) << QStandardPaths::writableLocation(QStandardPaths::MusicLocation) << QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) << "\n" << QString::fromStdString(QDir("../downloads").absolutePath().toStdString());
+            QTextStream(&muzikYollariFile) << QStandardPaths::writableLocation(QStandardPaths::MusicLocation) << "\n" << QStandardPaths::writableLocation(QStandardPaths::DownloadLocation) << "\n" << QString::fromStdString(QDir("../downloads").absolutePath().toStdString());
         }
     }
     muzikYollariFile.close();
@@ -156,12 +156,15 @@ void MainWindow::iconsUpdate()
     configurer->setIcon(ui->ffmpegTools, QString::fromUtf8(":/assets/icons/download.svg"));
     configurer->setIcon(ui->nodejsTools, QString::fromUtf8(":/assets/icons/download.svg"));
     configurer->setIcon(ui->downloadButton, QString::fromUtf8(":/assets/icons/download.svg"));
+    configurer->setIcon(remove, QString::fromUtf8(":/assets/icons/nota.svg"));
     configurer->setIcon(remove->closeButton, QString::fromUtf8(":/assets/icons/x.svg"));
     configurer->setIcon(remove->removeIcon, QString::fromUtf8(":/assets/icons/search.svg"));
+    configurer->setIcon(playlistAdd, QString::fromUtf8(":/assets/icons/nota.svg"));
     configurer->setIcon(playlistAdd->closeButton, QString::fromUtf8(":/assets/icons/x.svg"));
     configurer->setIcon(playlistAdd->searchIcon, QString::fromUtf8(":/assets/icons/search.svg"));
     if(playlistAdd->toolTip().isEmpty())
         configurer->setIcon(playlistAdd->playlistIconButton, QString::fromUtf8(":/assets/icons/nota.svg"));
+    configurer->setIcon(aboutWin, QString::fromUtf8(":/assets/icons/nota.svg"));
     configurer->setIcon(aboutWin->close, QString::fromUtf8(":/assets/icons/x.svg"));
     configurer->setIcon(aboutWin->icon, QString::fromUtf8(":/assets/icons/nota.svg"));
 }
@@ -445,6 +448,8 @@ void MainWindow::connectors()
     connect(ui->actionTekli_Ekle, &QAction::triggered, this,
             [=](){
                 QFileDialog fd;
+                fd.setWindowIconText("Tekli Müzik Ekleme");
+                configurer->setIcon(&fd, QString::fromUtf8(":/assets/icons/nota.svg"));
                 fd.setAcceptMode(QFileDialog::AcceptOpen);
                 fd.setNameFilter(QString("Müzik Dosyaları (*.mp3)"));
 
@@ -452,8 +457,17 @@ void MainWindow::connectors()
 
                 if(!fd.selectedFiles().isEmpty())
                 {
+                    if(fd.selectedFiles().contains(QDir().currentPath()))
+                    {
+                        QMessageBox(QMessageBox::Warning, "Müzik Seçilmedi", "Hiç bir müzik dosyası seçilmedi.").exec();
+
+                        return;
+                    }
+
                     QDialog d;
+                    d.setWindowFlag(Qt::WindowType::SubWindow);
                     d.setWindowIconText("Müzik Ekleme");
+                    configurer->setIcon(&d, QString::fromUtf8(":/assets/icons/nota.svg"));
                     QVBoxLayout boxLayout;
 
                     QLabel label;
@@ -496,6 +510,8 @@ void MainWindow::connectors()
     connect(ui->actionYolu_Ekle, &QAction::triggered, this,
             [=](){
                 QFileDialog fd;
+                fd.setWindowIconText("Müzik Yolu Ekleme");
+                configurer->setIcon(&fd, QString::fromUtf8(":/assets/icons/nota.svg"));
                 fd.setFileMode(QFileDialog::Directory);
 
                 fd.exec();
@@ -544,11 +560,24 @@ void MainWindow::connectors()
 
     connect(ui->actionTekli_kar, &QAction::triggered, this,
     [=](){
-        remove->start(muzikYollari);
+        if(!muzikYollari.isEmpty())
+            remove->start(muzikYollari);
+        else
+            QMessageBox(QMessageBox::Icon::Critical, "Müzik Yok!", "Müzik yoksa oynatma listeside oluşturulamaz. Müzik ekleyin.").exec();
+
     });
     connect(ui->actionYolu_kar2, &QAction::triggered, this,
             [=](){
+                if(muzikYollari.isEmpty())
+                {
+                    QMessageBox(QMessageBox::Icon::Critical, "Müzik Yolları Yok!", "Müzik yolu yoksa kaldırılamaz. Müzik yolu ekleyin.").exec();
+
+                    return;
+                }
+
                 QDialog d;
+                d.setWindowFlag(Qt::WindowType::SubWindow);
+                configurer->setIcon(&d, QString::fromUtf8(":/assets/icons/nota.svg"));
                 d.setWindowIconText("Müzik Yolu Silme");
                 QVBoxLayout boxLayout;
 
@@ -607,11 +636,26 @@ void MainWindow::connectors()
                 d.exec();
             });
 
-    connect(ui->actionEkle, &QAction::triggered, this, [=](){playlistAdd->start(muzikYollari);});
+    connect(ui->actionEkle, &QAction::triggered, this, [=](){
+        if(!musics.isEmpty())
+            playlistAdd->start(muzikYollari);
+        else
+            QMessageBox(QMessageBox::Icon::Critical, "Müzik Yok!", "Müzik yoksa oynatma listeside oluşturulamaz. Müzik ekleyin.").exec();
+    });
 
     connect(ui->actionKald_r, &QAction::triggered, this,
     [=](){
+
+                if(playlists.count() < 2)
+                {
+                    QMessageBox(QMessageBox::Icon::Critical, "Oynatma Listsi Yok!", "Müzik listesi yoksa kaldırılamaz. Oynatma listesi oluşturun.").exec();
+
+                    return;
+                }
+
                 QDialog d;
+                d.setWindowFlag(Qt::WindowType::SubWindow);
+                configurer->setIcon(&d, QString::fromUtf8(":/assets/icons/nota.svg"));
                 d.setWindowIconText("Oynatma Listesi Silme");
                 QVBoxLayout boxLayout;
 
@@ -722,7 +766,7 @@ void MainWindow::connectors()
 
     connect(player, &QMediaPlayer::mediaStatusChanged, this, &MainWindow::player_mediaStatusChanged);
     connect(player, &QMediaPlayer::positionChanged, this, &MainWindow::player_positionChanged);
-    connect(player, &QMediaPlayer::playingChanged, this, &MainWindow::player_playingChanged);
+    connect(player, &QMediaPlayer::playbackStateChanged, this, &MainWindow::player_playingChanged);
 
     connect(ui->musicControl, &QPushButton::clicked, this, &MainWindow::musicControl_clicked);
     connect(ui->musicVolumeButton, &QPushButton::clicked, this, &MainWindow::musicsVolumeButton_clicked);
@@ -942,7 +986,7 @@ void MainWindow::connectors()
 
         ui->playlistIcon->setPixmap(ui->playlistsList->itemWidget(i)->findChild<QLabel*>("iconLabel")->pixmap());
         ui->playlistName->setText(ui->playlistsList->itemWidget(i)->findChild<QLabel*>("nameLabel")->text());
-        ui->playlistMusicCount->setText(QString::number(playlistsMusics.count()).append(" Şarkı"));
+        ui->playlistMusicCount->setText(QString::number(playlistsMusics.count()).append(" Müzik"));
 
         ui->pages->setCurrentWidget(ui->playlistsPage);
     });
@@ -1002,7 +1046,7 @@ void MainWindow::connectors()
         player->pause();
         iMusic = 0;
 
-        musicsRead();
+        readPlaylist(QString(ui->playlistName->text()).append(".txt").prepend("../playlists/"));
         allMusicRead();
     });
 
@@ -1048,7 +1092,18 @@ void MainWindow::connectors()
     });
 
     connect(ui->musicsPathRemovingButton, &QPushButton::clicked, this, [=](){
-        QDialog d;
+
+
+                if(muzikYollari.isEmpty())
+                {
+                    QMessageBox(QMessageBox::Icon::Critical, "Müzik Yolları Yok!", "Müzik yolu yoksa kaldırılamaz. Müzik yolu ekleyin.").exec();
+
+                    return;
+                }
+
+                QDialog d;
+                d.setWindowFlag(Qt::WindowType::SubWindow);
+                    configurer->setIcon(&d, QString::fromUtf8(":/assets/icons/nota.svg"));
                 d.setWindowIconText("Müzik Yolu Silme");
                 QVBoxLayout boxLayout;
 
@@ -1105,6 +1160,14 @@ void MainWindow::connectors()
                 boxLayout.addWidget(&button);
 
                 d.exec();});
+
+    connect(ui->musicPathReseter, &QPushButton::clicked, this, [=](){
+        ui->musicsPathList->clear();
+
+        ui->musicsPathList->addItem(QStandardPaths::writableLocation(QStandardPaths::MusicLocation));
+        ui->musicsPathList->addItem(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+        ui->musicsPathList->addItem(QString::fromStdString(QDir("../downloads").absolutePath().toStdString()));
+    });
 }
 
 void MainWindow::musicsRead()
@@ -1147,7 +1210,7 @@ void MainWindow::musicsRead()
     }
 
     if(!isPlaylists)
-        ui->musicsCount->setText(QString::number(musics.count()).append(" Şarkı"));
+        ui->musicsCount->setText(QString::number(musics.count()).append(" Müzik"));
 
     if(isPlaylists)
         return;
@@ -1263,6 +1326,7 @@ void MainWindow::musicsRead()
 void MainWindow::playlistsRead()
 {
     ui->playlistsList->clear();
+    playlists.clear();
 
     QDir playlistsDir("../playlists");
     playlistsDir.setFilter(QDir::Filter::Files);
@@ -1398,9 +1462,9 @@ void MainWindow::allMusicRead()
                     if(ii.contains("Favoriler.txt"))
                         continue;
 
-                    connect(playlistMenu->addAction(QFileInfo(ii).fileName().remove(".txt")), &QAction::triggered, this,
+                    connect(playlistMenu->addAction(QString(ii).remove(".txt")), &QAction::triggered, this,
                     [=](){
-                        QFile playlistFile(ii);
+                        QFile playlistFile(QString(ii).prepend("../playlists/"));
 
                         if(playlistFile.open(QFile::OpenModeFlag::Append))
                         {
@@ -1542,6 +1606,50 @@ void MainWindow::allMusicRead()
             });
             fawButton->setMaximumWidth(33);
             anaLayout->addWidget(fawButton);
+        }
+        else
+        {
+            QPushButton *removeButton = new QPushButton;
+            configurer->setIcon(removeButton, QString::fromUtf8(":/assets/icons/x.svg"));
+            removeButton->setIconSize(QSize(28,28));
+            connect(removeButton, &QPushButton::clicked, this,
+                    [=](){
+
+                        QFile playlistFile(QString(ui->playlistName->text()).append(".txt").prepend("../playlists/"));
+
+                        QStringList context;
+
+                        if(playlistFile.open(QFile::OpenModeFlag::ReadOnly))
+                        {
+                            QTextStream stream(&playlistFile);
+
+                            while(!stream.atEnd())
+                            {
+                                context.append(stream.readLine());
+                            }
+                        }
+                        playlistFile.close();
+
+                        context.remove(i);
+
+                        QFile playlistFile2(QString(ui->playlistName->text()).append(".txt").prepend("../playlists/"));
+
+                        if(playlistFile2.open(QFile::OpenModeFlag::WriteOnly))
+                        {
+                            QTextStream stream(&playlistFile2);
+
+                            for (auto i : context) {
+                                stream << i << "\n";
+                            }
+                        }
+                        playlistFile2.close();
+
+                        readPlaylist(QString(ui->playlistName->text()).append(".txt").prepend("../playlists/"));
+                        readFaw();
+                        allMusicRead();
+                    });
+            removeButton->setMaximumWidth(33);
+            anaLayout->addWidget(removeButton);
         }
 
         QPushButton *playButton = new QPushButton;
@@ -2433,9 +2541,9 @@ void MainWindow::player_positionChanged(qint64 position)
     if(position >= player->duration() - 100)
         nextMusic(true);
 }
-void MainWindow::player_playingChanged(bool playing)
+void MainWindow::player_playingChanged(QMediaPlayer::PlaybackState playing)
 {
-    if(playing)
+    if(playing == QMediaPlayer::PlaybackState::PlayingState )
     {
         if(!isMusicCard)
             configurer->setIcon(ui->musicControl, QString::fromUtf8(":/assets/icons/pause.svg"));
@@ -2453,7 +2561,7 @@ void MainWindow::player_playingChanged(bool playing)
 
 void MainWindow::musicControl_clicked()
 {
-    if(player->isPlaying())
+    if(player->playbackState() == QMediaPlayer::PlayingState)
         player->pause();
     else
         player->play();
@@ -2923,6 +3031,7 @@ void MainWindow::musicsPathAddingButton_clicked()
 {
     QFileDialog fd;
     fd.setFileMode(QFileDialog::Directory);
+    fd.setWindowTitle("Müzik Yolu Ekleme");
     configurer->setIcon(&fd, QString::fromUtf8(":/assets/icons/nota.svg"));
 
     fd.exec();
@@ -3175,6 +3284,28 @@ void MainWindow::medyaIndirme(QString url)
     }
     else
     {
+        if(!ui->downloadIsPlaylist->isChecked())
+        {
+            if(url.contains("www.youtube.com"))
+            {
+                if(url.contains("&list="))
+                {
+                    QMessageBox(QMessageBox::Icon::Critical, "Müzik Tek Değil!", "Yazdığınız Url'de oynatma listesi tespit edildi. Oynatma listesi indirmek istiyorsanız lütfen \"Oynatma Listesi\" kutusunu işaretliyip tekrar deneyiniz.").exec();
+
+                    return;
+                }
+            }
+            else if(url.contains("soundcloud.com"))
+            {
+                if(url.contains("/sets/"))
+                {
+                    QMessageBox(QMessageBox::Icon::Critical, "Müzik Tek Değil!", "Yazdığınız Url'de oynatma listesi tespit edildi. Oynatma listesi indirmek istiyorsanız lütfen \"Oynatma Listesi\" kutusunu işaretliyip tekrar deneyiniz.").exec();
+
+                    return;
+                }
+            }
+        }
+
         ui->log->append("[Download]: Müzik indiriliyor...\n\n");
 
         QProcess *ytDlpIndirme = new QProcess(this);

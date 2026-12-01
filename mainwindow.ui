@@ -400,6 +400,66 @@
       </widget>
       <widget class="QWidget" name="settingsPage">
        <layout class="QGridLayout" name="gridLayout_7">
+        <item row="4" column="1">
+         <widget class="QListWidget" name="musicsPathList">
+          <property name="maximumSize">
+           <size>
+            <width>16777215</width>
+            <height>350</height>
+           </size>
+          </property>
+         </widget>
+        </item>
+        <item row="8" column="0" colspan="2">
+         <spacer name="verticalSpacer_5">
+          <property name="orientation">
+           <enum>Qt::Orientation::Vertical</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>20</width>
+            <height>40</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
+        <item row="9" column="0" colspan="2">
+         <widget class="QPushButton" name="settingsSave">
+          <property name="toolTip">
+           <string>Ayarları kayıt eder.</string>
+          </property>
+          <property name="text">
+           <string>Kaydet</string>
+          </property>
+         </widget>
+        </item>
+        <item row="7" column="1">
+         <widget class="QCheckBox" name="isAutoThemeUpdateCheck">
+          <property name="toolTip">
+           <string>İlk başta temaların indirilip indirilmeceğini belitir(Açık kalması önerilir. Çünkü tema güncellemelerini otomatik indirebilir).</string>
+          </property>
+          <property name="text">
+           <string/>
+          </property>
+         </widget>
+        </item>
+        <item row="3" column="0">
+         <widget class="QLabel" name="label_8">
+          <property name="text">
+           <string>Müzik Klasörleri:</string>
+          </property>
+         </widget>
+        </item>
+        <item row="6" column="1">
+         <widget class="QPushButton" name="musicsPathRemovingButton">
+          <property name="toolTip">
+           <string>Müzik klasörü siler.</string>
+          </property>
+          <property name="text">
+           <string>Müzik Klasörü Kaldır</string>
+          </property>
+         </widget>
+        </item>
         <item row="1" column="0" colspan="2">
          <widget class="Line" name="line">
           <property name="orientation">
@@ -407,10 +467,13 @@
           </property>
          </widget>
         </item>
-        <item row="2" column="0">
-         <widget class="QLabel" name="label_7">
+        <item row="3" column="1">
+         <widget class="QPushButton" name="musicsPathAddingButton">
+          <property name="toolTip">
+           <string>Müzik klasörü ekler.</string>
+          </property>
           <property name="text">
-           <string>Tema: </string>
+           <string>Müzik Klasörü Ekle</string>
           </property>
          </widget>
         </item>
@@ -531,80 +594,24 @@
           </property>
          </widget>
         </item>
-        <item row="3" column="1">
-         <widget class="QPushButton" name="musicsPathAddingButton">
-          <property name="toolTip">
-           <string>Müzik klasörü ekler.</string>
-          </property>
-          <property name="text">
-           <string>Müzik Klasörü Ekle</string>
-          </property>
-         </widget>
-        </item>
-        <item row="8" column="0" colspan="2">
-         <widget class="QPushButton" name="settingsSave">
-          <property name="toolTip">
-           <string>Ayarları kayıt eder.</string>
-          </property>
-          <property name="text">
-           <string>Kaydet</string>
-          </property>
-         </widget>
-        </item>
-        <item row="6" column="0">
+        <item row="7" column="0">
          <widget class="QLabel" name="label_12">
           <property name="text">
            <string>Başlangıçta Temaları İndir: </string>
           </property>
          </widget>
         </item>
-        <item row="3" column="0">
-         <widget class="QLabel" name="label_8">
+        <item row="2" column="0">
+         <widget class="QLabel" name="label_7">
           <property name="text">
-           <string>Müzik Klasörleri:</string>
-          </property>
-         </widget>
-        </item>
-        <item row="6" column="1">
-         <widget class="QCheckBox" name="isAutoThemeUpdateCheck">
-          <property name="toolTip">
-           <string>İlk başta temaların indirilip indirilmeceğini belitir(Açık kalması önerilir. Çünkü tema güncellemelerini otomatik indirebilir).</string>
-          </property>
-          <property name="text">
-           <string/>
-          </property>
-         </widget>
-        </item>
-        <item row="7" column="0" colspan="2">
-         <spacer name="verticalSpacer_5">
-          <property name="orientation">
-           <enum>Qt::Orientation::Vertical</enum>
-          </property>
-          <property name="sizeHint" stdset="0">
-           <size>
-            <width>20</width>
-            <height>40</height>
-           </size>
-          </property>
-         </spacer>
-        </item>
-        <item row="4" column="1">
-         <widget class="QListWidget" name="musicsPathList">
-          <property name="maximumSize">
-           <size>
-            <width>16777215</width>
-            <height>350</height>
-           </size>
+           <string>Tema: </string>
           </property>
          </widget>
         </item>
         <item row="5" column="1">
-         <widget class="QPushButton" name="musicsPathRemovingButton">
-          <property name="toolTip">
-           <string>Müzik klasörü siler.</string>
-          </property>
+         <widget class="QPushButton" name="musicPathReseter">
           <property name="text">
-           <string>Müzik Klasörü Kaldır</string>
+           <string>Müzik Yollarını Sıfırla</string>
           </property>
          </widget>
         </item>
@@ -744,15 +751,36 @@ li.checked::marker { content: &quot;\2612&quot;; }
           <property name="maximumSize">
            <size>
             <width>16777215</width>
-            <height>90</height>
+            <height>16777215</height>
            </size>
           </property>
           <layout class="QGridLayout" name="gridLayout_9">
-           <item row="1" column="1">
-            <widget class="QLabel" name="label_13">
-             <property name="text">
-              <string>Müzik Formatı: </string>
+           <item row="1" column="3" colspan="3">
+            <widget class="QComboBox" name="musicDownloadFormat">
+             <property name="minimumSize">
+              <size>
+               <width>0</width>
+               <height>25</height>
+              </size>
              </property>
+             <property name="toolTip">
+              <string>İndirilek olan müziğin formatını belirler(Opus formatı önerilir).</string>
+             </property>
+             <item>
+              <property name="text">
+               <string>Opus</string>
+              </property>
+             </item>
+             <item>
+              <property name="text">
+               <string>Aac</string>
+              </property>
+             </item>
+             <item>
+              <property name="text">
+               <string>Mp3</string>
+              </property>
+             </item>
             </widget>
            </item>
            <item row="0" column="1">
@@ -775,50 +803,61 @@ li.checked::marker { content: &quot;\2612&quot;; }
              </property>
             </widget>
            </item>
-           <item row="1" column="3" colspan="3">
-            <widget class="QComboBox" name="musicDownloadFormat">
-             <property name="toolTip">
-              <string>İndirilek olan müziğin formatını belirler(Opus formatı önerilir).</string>
+           <item row="1" column="1">
+            <widget class="QLabel" name="label_13">
+             <property name="text">
+              <string>Müzik Formatı: </string>
              </property>
-             <item>
-              <property name="text">
-               <string>Opus</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>Aac</string>
-              </property>
-             </item>
-             <item>
-              <property name="text">
-               <string>Mp3</string>
-              </property>
-             </item>
             </widget>
            </item>
-           <item row="0" column="6" rowspan="2">
-            <widget class="QPushButton" name="downloadButton">
+           <item row="0" column="6" rowspan="3">
+            <widget class="QWidget" name="verticalWidget" native="true">
              <property name="minimumSize">
               <size>
-               <width>30</width>
-               <height>30</height>
+               <width>0</width>
+               <height>0</height>
               </size>
              </property>
-             <property name="maximumSize">
-              <size>
-               <width>30</width>
-               <height>30</height>
-              </size>
-             </property>
-             <property name="toolTip">
+             <layout class="QVBoxLayout" name="verticalLayout_3">
+              <item>
+               <widget class="QPushButton" name="downloadButton">
+                <property name="minimumSize">
+                 <size>
+                  <width>30</width>
+                  <height>30</height>
+                 </size>
+                </property>
+                <property name="maximumSize">
+                 <size>
+                  <width>30</width>
+                  <height>30</height>
+                 </size>
+                </property>
+                <property name="toolTip">
+                 <string/>
+                </property>
+                <property name="iconSize">
+                 <size>
+                  <width>20</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item row="2" column="3" colspan="3">
+            <widget class="QCheckBox" name="downloadIsPlaylist">
+             <property name="text">
               <string/>
              </property>
-             <property name="iconSize">
-              <size>
-               <width>20</width>
-               <height>20</height>
-              </size>
+            </widget>
+           </item>
+           <item row="2" column="1">
+            <widget class="QLabel" name="label_14">
+             <property name="text">
+              <string>Oynatma Listesi:</string>
              </property>
             </widget>
            </item>
@@ -868,7 +907,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
         <item row="0" column="5">
          <widget class="QLineEdit" name="playlistSearcher">
           <property name="placeholderText">
-           <string>Aranan şarkı ismi...</string>
+           <string>Aranan müzik ismi...</string>
           </property>
          </widget>
         </item>
@@ -979,7 +1018,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
         <item row="0" column="4">
          <widget class="QLineEdit" name="musicsSearcher">
           <property name="placeholderText">
-           <string>Aranan şarkı ismi...</string>
+           <string>Aranan müzik ismi...</string>
           </property>
          </widget>
         </item>
@@ -1103,7 +1142,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
            <string/>
           </property>
           <property name="text">
-           <string>Tüm Şarkılar</string>
+           <string>Tüm Müzikler</string>
           </property>
          </widget>
         </item>

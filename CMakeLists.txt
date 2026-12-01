@@ -9,12 +9,11 @@ set(CMAKE_AUTORCC ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(QT_COMPONENTS Widgets Core Network Multimedia Concurrent Svg)
+set(QT_COMPONENTS Widgets Core Network Multimedia Concurrent Svg DBus)
 set(PLATFORM_SOURCES "")
 set(PLATFORM_LIBS "")
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    list(APPEND QT_COMPONENTS DBus)
     list(APPEND PLATFORM_SOURCES mprisplayer.h mprisplayer.cpp)
 endif()
 
@@ -82,6 +81,7 @@ target_link_libraries(dataMusicPlayer PRIVATE
     Qt${QT_VERSION_MAJOR}::Multimedia
     Qt${QT_VERSION_MAJOR}::Concurrent
     Qt${QT_VERSION_MAJOR}::Svg
+    Qt${QT_VERSION_MAJOR}::DBus
     ${PLATFORM_LIBS}
 )
 
@@ -94,7 +94,7 @@ if(taglib_FOUND AND TARGET TagLib::tag)
 endif()
 
 if(${QT_VERSION} VERSION_LESS 6.1.0)
-    set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER com.example.dataMusicPlayer)
+    set(BUNDLE_ID_OPTION MACOSX_BUNDLE_GUI_IDENTIFIER database.company.musicplayer)
 endif()
 
 set_target_properties(dataMusicPlayer PROPERTIES

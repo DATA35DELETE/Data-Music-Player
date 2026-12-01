@@ -56,6 +56,9 @@ void musicremove::musicPathList_activated(int i)
     musicPathDir.setSorting(QDir::SortFlag::Time);
 
     for (auto ii : musicPathDir.entryList()) {
+        if(!(ii.endsWith(".mp3") || ii.endsWith(".m4a") || ii.endsWith(".opus")))
+            continue;
+
         QListWidgetItem *item = new QListWidgetItem(ui->musicRemoveList);
 
         QCheckBox *mainCheck = new QCheckBox(QString(ii).remove(".mp3"));
@@ -71,6 +74,8 @@ void musicremove::musicPathList_activated(int i)
                 qDebug() << iii;
             }
         });
+
+        item->setSizeHint(mainCheck->sizeHint());
 
         ui->musicRemoveList->setItemWidget(item, mainCheck);
     }

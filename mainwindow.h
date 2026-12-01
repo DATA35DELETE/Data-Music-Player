@@ -108,7 +108,7 @@ public:
 public slots:
     void player_mediaStatusChanged(QMediaPlayer::MediaStatus);
     void player_positionChanged(qint64);
-    void player_playingChanged(bool);
+    void player_playingChanged(QMediaPlayer::PlaybackState);
 
     void musicControl_clicked();
     void musicsVolumeButton_clicked();

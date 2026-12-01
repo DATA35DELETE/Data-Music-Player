@@ -38,15 +38,15 @@ void playlistadd::start(QStringList musicsPath)
         muzikYollariDir.setFilter(QDir::Filter::Files);
 
         for (auto ii : muzikYollariDir.entryList()) {
-            if(!ii.endsWith(".mp3"))
+            if(!(ii.endsWith(".mp3") || ii.endsWith(".opus") || ii.endsWith(".m4a")))
                 continue;
 
             QListWidgetItem *item = new QListWidgetItem(ui->playlistAddMusic);
 
             QCheckBox *mainCheck = new QCheckBox(QString(ii).remove(".mp3"));
             mainCheck->setToolTip(QString(ii).remove(".mp3"));
-            connect(mainCheck, &QCheckBox::checkStateChanged, this,
-                    [=](Qt::CheckState state){
+            connect(mainCheck, &QCheckBox::stateChanged, this,
+                    [=](int state){
                         if(state == Qt::CheckState::Checked)
                             selectedMusics.append(QFileInfo(QString(ii).prepend(QString(i).append("/"))).filePath());
                         else
@@ -56,6 +56,8 @@ void playlistadd::start(QStringList musicsPath)
             for (auto iii : selectedMusics) {
                 qDebug() << iii;
             }
+
+            item->setSizeHint(mainCheck->sizeHint());
 
             ui->playlistAddMusic->setItemWidget(item, mainCheck);
         }
