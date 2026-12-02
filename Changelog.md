@@ -1,3 +1,22 @@
+# Data Music Player 1.2.2v : UI Polish, Responsive Layout & Qt 6.4 Compatibility Update
+
+### ✨ Eklenenler
+- **Genişliğe Göre Duyarlı Görünüm (Responsive Layout):** Pencere genişliği daraltıldığında arayüzdeki menü ve ana içerik bölümlerinin otomatik olarak gizlenip görünmez hale getirilmesini sağlayan uyarlanabilir yerleşim özelliği eklendi.
+- **İndirme Modu Seçeneği (Tekli / Oynatma Listesi):** Medya indiriciye indirme sırasında tek parça veya tüm oynatma listesi arasında seçim yapma seçeneği eklendi; böylece yanlışlıkla tüm listenin indirilmesinin önüne geçildi.
+- **Müzik Yolları Sıfırlama Butonu:** Kütüphane ayarlarına tanımlı müzik dizinlerini tek tıkla varsayılan haline döndürebilen sıfırlama butonu eklendi.
+- **Boş Liste ve Hata Uyarıları:** Kütüphanede veya listelerde medya bulunmadığında oluşabilecek çökmeleri önlemek amacıyla ilgili ekranlara bilgilendirici *"Müzik bulunamadı"* uyarıları eklendi.
+
+### 🐛 Düzeltilenler & İyileştirilenler
+- **Qt 6.4.2 Uyumluluğu:** Linux dağıtımlarındaki derleme (build) sorunlarını gidermek amacıyla kod tabanı **Qt 6.4.2** sürümüyle tam uyumlu hale getirildi.
+- **Oynatma Listesi Ekleme ve Görünüm Düzeltmeleri:**
+  - Oynatma listelerine müzik eklenirken yaşanan sorun giderildi.
+  - Oynatma listesi oluşturucu sayfasında müzik isimlerinin görünmemesine neden olan arayüz hatası düzeltildi.
+- **Turuncu Tema Geçiş Düzeltmesi:** Turuncu tema seçiliyken arayüz bileşenleri arasındaki renk ve stil geçişlerinde yaşanan görsel tutarsızlıklar giderildi.
+- **Pencere İkonları:** Uygulama pencereleri ve alt diyaloglarda eksik veya hatalı görünen pencere ikonları düzeltildi.
+- **Arayüz Terminolojisi Güncellemesi:** Uygulama genelindeki metinlerde tutarlılık sağlamak adına *"Şarkı"* ifadeleri *"Müzik"* olarak güncellendi.
+
+---
+
 # Data Music Player 1.2.1v : Favorites & Build Optimization Update
 
 ### ✨ Eklenenler
