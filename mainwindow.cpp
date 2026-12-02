@@ -1174,12 +1174,14 @@ void MainWindow::connectors()
 }
 void MainWindow::resizeEvent(QResizeEvent *event)
 {
-    if(event->size().width() < 1000)
+    qDebug() << event->size().width() << event->size().height();
+
+    if(event->size().width() < 1150)
     {
         ui->menus->setVisible(false);
         ui->label->setVisible(false);
 
-        if(event->size().width() < 900)
+        if(event->size().width() < 950)
         {
             ui->pages->setVisible(false);
 
