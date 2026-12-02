@@ -34,6 +34,9 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
 
+    //ui->musicCard->setVisible(false);
+    //ui->menus->setVisible(false);
+
     loadChangelog();
 
     ui->allMusicsList->setUniformItemSizes(true);
@@ -1168,6 +1171,33 @@ void MainWindow::connectors()
         ui->musicsPathList->addItem(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
         ui->musicsPathList->addItem(QString::fromStdString(QDir("../downloads").absolutePath().toStdString()));
     });
+}
+void MainWindow::resizeEvent(QResizeEvent *event)
+{
+    if(event->size().width() < 1000)
+    {
+        ui->menus->setVisible(false);
+        ui->label->setVisible(false);
+
+        if(event->size().width() < 900)
+        {
+            ui->pages->setVisible(false);
+
+            ui->musicCard->setMaximumWidth(12345);
+
+            return;
+        }
+
+        ui->pages->setVisible(true);
+        ui->musicCard->setMaximumWidth(250);
+
+        return;
+    }
+
+    ui->pages->setVisible(true);
+    ui->label->setVisible(true);
+    ui->menus->setVisible(true);
+    ui->musicCard->setMaximumWidth(250);
 }
 
 void MainWindow::musicsRead()
@@ -2635,6 +2665,11 @@ void MainWindow::musicMod_clicked()
 
 void MainWindow::nextMusic(bool isNext)
 {
+   if(isPlaylists && playlistsMusics.isEmpty())
+        return;
+   else if(!isPlaylists && musics.isEmpty())
+        return;
+
     if(isNext)
     {
         if(mod == 0)

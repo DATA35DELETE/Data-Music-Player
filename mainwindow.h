@@ -100,6 +100,8 @@ public:
 
     void loadChangelog();
 
+    void resizeEvent(QResizeEvent*) override;
+
     Ui::MainWindow *ui;
     musicCard *card;
     musicremove *remove;
