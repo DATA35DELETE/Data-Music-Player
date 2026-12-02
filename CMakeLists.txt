@@ -17,12 +17,8 @@ if(NOT taglib_FOUND)
     endif()
 endif()
 
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Core Network Multimedia Concurrent Svg)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Core Network Multimedia Concurrent Svg)
-
-if(NOT WIN32)
-    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS DBus)
-endif()
+find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Core Network Multimedia Concurrent Svg DBus)
+find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Core Network Multimedia Concurrent Svg DBus)
 
 set(PROJECT_SOURCES
         main.cpp
@@ -86,6 +82,7 @@ target_link_libraries(dataMusicPlayer PRIVATE
     Qt${QT_VERSION_MAJOR}::Multimedia
     Qt${QT_VERSION_MAJOR}::Concurrent
     Qt${QT_VERSION_MAJOR}::Svg
+    Qt${QT_VERSION_MAJOR}::DBus
     QHotkey::QHotkey
     ${TAGLIB_TARGET}
 )
