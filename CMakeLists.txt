@@ -19,7 +19,10 @@ endif()
 
 find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Widgets Core Network Multimedia Concurrent Svg)
 find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets Core Network Multimedia Concurrent Svg)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS DBus)
+
+if(NOT WIN32)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS DBus)
+endif()
 
 set(PROJECT_SOURCES
         main.cpp
@@ -87,9 +90,11 @@ target_link_libraries(dataMusicPlayer PRIVATE
     ${TAGLIB_TARGET}
 )
 
-target_link_libraries(dataMusicPlayer PRIVATE
-    Qt${QT_VERSION_MAJOR}::DBus
-)
+if(NOT WIN32)
+    target_link_libraries(dataMusicPlayer PRIVATE
+        Qt${QT_VERSION_MAJOR}::DBus
+    )
+endif()
 
 # Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
 # If you are developing for iOS or macOS you should consider setting an

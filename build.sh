@@ -10,6 +10,10 @@ log() {
     printf '\033[1;34m[build.sh]\033[0m %s\n' "$1"
 }
 
+warn() {
+    printf '\033[1;33m[UYARI]\033[0m %s\n' "$1"
+}
+
 err() {
     printf '\033[1;31m[HATA]\033[0m %s\n' "$1" >&2
     exit 1
@@ -23,72 +27,109 @@ else
     err "Paket kurulumu için root yetkisi veya 'sudo' gerekli."
 fi
 
+install_optional_pkgs() {
+    local mgr="$1"
+    shift
+    for pkg in "$@"; do
+        case "$mgr" in
+            apt)    $SUDO apt-get install -y "$pkg" >/dev/null 2>&1 || warn "İsteğe bağlı paket atlandı: $pkg" ;;
+            dnf)    $SUDO dnf install -y "$pkg" >/dev/null 2>&1 || warn "İsteğe bağlı paket atlandı: $pkg" ;;
+            pacman) $SUDO pacman -S --needed --noconfirm "$pkg" >/dev/null 2>&1 || warn "İsteğe bağlı paket atlandı: $pkg" ;;
+            zypper) $SUDO zypper --non-interactive install --no-recommends "$pkg" >/dev/null 2>&1 || warn "İsteğe bağlı paket atlandı: $pkg" ;;
+            apk)    $SUDO apk add --no-cache "$pkg" >/dev/null 2>&1 || warn "İsteğe bağlı paket atlandı: $pkg" ;;
+            xbps)   $SUDO xbps-install -Sy "$pkg" >/dev/null 2>&1 || warn "İsteğe bağlı paket atlandı: $pkg" ;;
+        esac
+    done
+}
+
 install_dependencies() {
     log "Linux dağıtımı ve paket yöneticisi algılanıyor..."
 
     if command -v apt-get >/dev/null 2>&1; then
-        log "APT (Pardus / Debian / Ubuntu / Mint / Pop!_OS) tespit edildi."
+        log "APT (Debian / Ubuntu / Pardus / Mint / Pop!_OS / Kali) tespit edildi."
         $SUDO apt-get update
+
         local taglib_pkg="libtag1-dev"
-        if apt-cache show libtag-dev >/dev/null 2>&1; then
+        if apt-cache policy libtag-dev 2>/dev/null | grep -qE 'Candidate:\s+[^<(]'; then
             taglib_pkg="libtag-dev"
         fi
+
         $SUDO apt-get install -y \
             build-essential cmake ninja-build git pkg-config binutils \
-            qt6-base-dev qt6-multimedia-dev qt6-svg-dev qt6-dbus-dev \
-            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
-            gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav \
+            qt6-base-dev qt6-multimedia-dev qt6-svg-dev \
             "$taglib_pkg" libx11-dev \
-            ffmpeg nodejs unzip
+            ffmpeg nodejs unzip \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good
+
+        install_optional_pkgs apt \
+            libxcb-cursor0 qt6-wayland \
+            gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav
 
     elif command -v dnf >/dev/null 2>&1; then
-        log "DNF (Fedora / RHEL / Rocky / Alma) tespit edildi."
+        log "DNF (Fedora / RHEL / Rocky / Alma / Nobara) tespit edildi."
         local ffmpeg_pkg="ffmpeg"
         if ! dnf info ffmpeg >/dev/null 2>&1 && dnf info ffmpeg-free >/dev/null 2>&1; then
             ffmpeg_pkg="ffmpeg-free"
         fi
+
         $SUDO dnf install -y \
             gcc-c++ cmake ninja-build git pkgconf-pkg-config binutils \
-            qt6-qtbase-devel qt6-qtmultimedia-devel qt6-qtsvg-devel qt6-qtdbus-devel \
-            gstreamer1-plugins-base gstreamer1-plugins-good gstreamer1-libav \
+            qt6-qtbase-devel qt6-qtmultimedia-devel qt6-qtsvg-devel \
             taglib-devel libX11-devel \
-            "$ffmpeg_pkg" nodejs unzip
+            "$ffmpeg_pkg" nodejs unzip \
+            gstreamer1-plugins-base gstreamer1-plugins-good
+
+        install_optional_pkgs dnf \
+            xcb-util-cursor qt6-qtwayland gstreamer1-libav
 
     elif command -v pacman >/dev/null 2>&1; then
-        log "Pacman (Arch / Manjaro / EndeavourOS) tespit edildi."
+        log "Pacman (Arch / Manjaro / EndeavourOS / CachyOS) tespit edildi."
         $SUDO pacman -Sy --needed --noconfirm \
             base-devel cmake ninja git pkgconf binutils \
             qt6-base qt6-multimedia qt6-svg \
-            gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav \
             taglib libx11 \
-            ffmpeg nodejs unzip
+            ffmpeg nodejs unzip \
+            gst-plugins-base gst-plugins-good
+
+        install_optional_pkgs pacman \
+            xcb-util-cursor qt6-wayland \
+            gst-plugins-bad gst-plugins-ugly gst-libav
 
     elif command -v zypper >/dev/null 2>&1; then
         log "Zypper (openSUSE) tespit edildi."
         $SUDO zypper --non-interactive install --no-recommends \
             gcc-c++ cmake ninja git pkg-config binutils \
-            qt6-base-devel qt6-multimedia-devel qt6-svg-devel qt6-dbus-devel \
-            gstreamer-plugins-base gstreamer-plugins-good gstreamer-plugins-libav \
+            qt6-base-devel qt6-multimedia-devel qt6-svg-devel \
             libtag-devel libX11-devel \
-            ffmpeg nodejs unzip
+            ffmpeg nodejs unzip \
+            gstreamer-plugins-base gstreamer-plugins-good
+
+        install_optional_pkgs zypper \
+            libxcb-cursor0 qt6-wayland gstreamer-plugins-libav
 
     elif command -v apk >/dev/null 2>&1; then
         log "APK (Alpine Linux) tespit edildi."
         $SUDO apk add --no-cache \
             build-base cmake ninja git pkgconf binutils \
             qt6-qtbase-dev qt6-qtmultimedia-dev qt6-qtsvg-dev \
-            gst-plugins-base gst-plugins-good gst-libav \
             taglib-dev libx11-dev \
-            ffmpeg nodejs unzip
+            ffmpeg nodejs unzip \
+            gst-plugins-base gst-plugins-good
+
+        install_optional_pkgs apk \
+            qt6-qtwayland gst-libav
 
     elif command -v xbps-install >/dev/null 2>&1; then
         log "XBPS (Void Linux) tespit edildi."
         $SUDO xbps-install -Sy \
             base-devel cmake ninja git pkg-config binutils \
             qt6-base-devel qt6-multimedia-devel qt6-svg-devel \
-            gst-plugins-base1 gst-plugins-good1 gst-libav \
             taglib-devel libX11-devel \
-            ffmpeg nodejs unzip
+            ffmpeg nodejs unzip \
+            gst-plugins-base1 gst-plugins-good1
+
+        install_optional_pkgs xbps \
+            xcb-util-cursor qt6-wayland gst-libav
 
     else
         err "Desteklenen bir paket yöneticisi (apt, dnf, pacman, zypper, apk, xbps) bulunamadı."
@@ -123,10 +164,7 @@ fi
 
 cmake -S "$SRC_DIR" -B "$BUILD_DIR" \
     "${CMAKE_GENERATOR_ARGS[@]}" \
-    -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON \
-    -DCMAKE_CXX_FLAGS_RELEASE="-O3 -DNDEBUG" \
-    -DCMAKE_C_FLAGS_RELEASE="-O3 -DNDEBUG"
+    -DCMAKE_BUILD_TYPE=Release
 
 JOBS="$(nproc 2>/dev/null || echo 4)"
 log "Release derlemesi başlatılıyor (${JOBS} çekirdek)..."
