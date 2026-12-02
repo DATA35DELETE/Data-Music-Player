@@ -63,9 +63,9 @@ void musicremove::musicPathList_activated(int i)
 
         QCheckBox *mainCheck = new QCheckBox(QString(ii).remove(".mp3"));
         mainCheck->setToolTip(QString(ii).remove(".mp3"));
-        connect(mainCheck, &QCheckBox::checkStateChanged, this,
-        [=](Qt::CheckState state){
-            if(state == Qt::CheckState::Checked)
+        connect(mainCheck, &QCheckBox::stateChanged, this,
+        [=](int state){
+            if(state == 2)
                 musicRemoveList.append(QFileInfo(QString(ii).prepend(QString(ui->musicPathList->itemText(i)).append("/"))).filePath());
             else
                 musicRemoveList.removeOne(QFileInfo(QString(ii).prepend(QString(ui->musicPathList->itemText(i)).append("/"))).filePath());

@@ -25,6 +25,7 @@
 #include <QKeySequence>
 #include <QAudioDevice>
 #include <QMediaDevices>
+#include <QCheckBox>
 
 #include <qhotkey.h>
 
