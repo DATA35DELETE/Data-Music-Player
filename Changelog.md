@@ -1,3 +1,15 @@
+# Data Music Player 1.3v : Lossless, WebM & ZIP Playlist Update
+
+### ✨ Eklenenler
+- **Yeni Ses Formatları (FLAC, WAV ve WebM):** Mevcut formatlara ek olarak kayıpsız **FLAC**, **WAV** ve **WebM** ses dosyalarının oynatılması ve kütüphane taramasına dahil edilmesi sağlandı.
+- **ZIP ile Oynatma Listesi Taşıma ve Sıkıştırma:** Oynatma listelerinin ve ilgili içeriklerin **ZIP** arşivleri halinde paketlenip sıkıştırılması ve başka cihazlarda kolayca açılıp aktarılabilmesi eklendi.
+- **İndirme Klasörü Seçimi:** İndirilen müziklerin kaydedileceği hedef klasörü kullanıcıların seçebilmesi için klasör belirleme desteği eklendi.
+
+### 🐛 Düzeltilenler & İyileştirilenler
+- **Genel Hata Düzeltmeleri:** Kararlılık ve oynatma/kütüphane akışını etkileyen çeşitli hatalar giderildi.
+
+---
+
 # Data Music Player 1.2.2v : UI Polish, Responsive Layout & Qt 6.4 Compatibility Update
 
 ### ✨ Eklenenler
