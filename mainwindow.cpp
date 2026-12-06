@@ -4069,8 +4069,10 @@ void MainWindow::musicUnzipper()
 #ifndef WIN32
             QStringList fileList = output.split('\n', Qt::SkipEmptyParts);
 #else
-            QStringList entries = output.split(QRegularExpression("[\r\n]+"), Qt::SkipEmptyParts);
+            QStringList fileList = output.split(QRegularExpression("[\r\n]+"), Qt::SkipEmptyParts);
 #endif
+
+            asdasasdasasd
 
             QFile playlistFile(QString(QFileInfo(fd.selectedFiles().at(0)).fileName().replace(".zip", ".txt")).prepend("../playlists/"));
 
