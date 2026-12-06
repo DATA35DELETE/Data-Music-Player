@@ -38,6 +38,11 @@
 #include <mp4file.h>
 #include <mp4tag.h>
 #include <mp4coverart.h>
+#include <flacfile.h>
+#include <fileref.h>
+#include <tag.h>
+#include <tpropertymap.h>
+#include <wavfile.h>
 
 #include "musiccard.h"
 #include "musicremove.h"
@@ -101,6 +106,9 @@ public:
     void loadChangelog();
 
     void resizeEvent(QResizeEvent*) override;
+
+    void musicZipper(QStringList);
+    void musicUnzipper();
 
     Ui::MainWindow *ui;
     musicCard *card;
