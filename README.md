@@ -2,15 +2,16 @@
 
 <div align="center">
 
+![Version](https://img.shields.io/badge/S%C3%BCr%C3%BCm-1.3v-orange.svg?style=for-the-badge)
 ![C++](https://img.shields.io/badge/C++-17-blue.svg?style=for-the-badge&logo=c%2B%2B)
-![Qt](https://img.shields.io/badge/Qt-6.x%20%7C%205.x-41CD52.svg?style=for-the-badge&logo=qt)
+![Qt](https://img.shields.io/badge/Qt-6.4%2B-41CD52.svg?style=for-the-badge&logo=qt)
 ![CMake](https://img.shields.io/badge/CMake-3.16+-064F8C.svg?style=for-the-badge&logo=cmake)
-![License](https://img.shields.io/badge/Lisans-GPL--3.0-green.svg?style=for-the-badge)
+![License](https://img.shields.io/badge/Lisans-LGPL--2.1-green.svg?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux-lightgrey.svg?style=for-the-badge)
 
 **Modern, hafif ve yüksek düzeyde özelleştirilebilir masaüstü müzik çalar ve medya yönetim aracı.**
 
-[Özellikler](#-özellikler) • [Mimari ve Modüller](#-proje-dizin-yapısı) • [Gereksinimler](#-gereksinimler) • [Derleme ve Kurulum](#-derleme-ve-kurulum) • [Klavye Kısayolları](#-klavye-kısayolları) • [Geliştirici & İletişim](#-geliştirici--iletişim)
+[Özellikler](#-özellikler) • [Mimari ve Modüller](#-proje-dizin-yapısı) • [Gereksinimler](#-gereksinimler) • [Derleme ve Kurulum](#-derleme-ve-kurulum) • [Klavye Kısayolları](#-klavye-kısayolları) • [Değişiklik Günlüğü](Changelog.md) • [Geliştirici & İletişim](#-geliştirici--iletişim)
 
 </div>
 
@@ -18,9 +19,9 @@
 
 ## 📖 Proje Hakkında
 
-**Data Music Player**, modern masaüstü ortamları için **C++17** ve **Qt** altyapısıyla geliştirilmiş hafif bir müzik oynatıcısı ve medya merkezidir.
+**Data Music Player (v1.3)**, modern masaüstü ortamları için **C++17** ve **Qt** altyapısıyla geliştirilmiş hafif bir müzik oynatıcısı ve medya merkezidir.
 
-Ağır ve karmaşık arayüzlerin aksine doğrudan müzik dinleme ve arşiv yönetimi deneyimine odaklanır. Dinamik SVG tema motoru, her zaman üstte duran masaüstü mini oynatıcısı (*Music Card*), TagLib tabanlı çoklu format metadata/kapak çözümleyicisi, Linux MPRIS2 (D-Bus) ve global medya tuşu desteği ile entegre `yt-dlp` / `FFmpeg` indirme yöneticisini tek bir uygulamada birleştirir.
+Ağır ve karmaşık arayüzlerin aksine doğrudan müzik dinleme ve arşiv yönetimi deneyimine odaklanır. Kayıpsız (lossless) ve sıkıştırılmış ses formatları desteği, duyarlı (responsive) arayüzü, dinamik SVG tema motoru, her zaman üstte duran masaüstü mini oynatıcısı (*Music Card*), TagLib tabanlı metadata/kapak çözümleyicisi, ZIP ile taşınabilir oynatma listeleri, Linux MPRIS2 (D-Bus) ve global medya tuşu desteği ile entegre `yt-dlp` / `FFmpeg` indirme yöneticisini tek bir uygulamada birleştirir.
 
 ---
 
@@ -28,9 +29,10 @@ Ağır ve karmaşık arayüzlerin aksine doğrudan müzik dinleme ve arşiv yön
 
 ### 🎧 Müzik Oynatma ve Kontroller
 - **Qt Multimedia Motoru:** `QMediaPlayer`, `QAudioOutput` ve `QMediaDevices` üzerinden akıcı yerel ses oynatma.
-- **Çoklu Format Desteği:** `.mp3`, `.opus` ve `.m4a` ses dosyalarını destekler.
-- **Çalma Modları:** Döngü (*Loop*), Tek Şarkı Tekrarı (*Repeat*) ve Rastgele Çalma (*Shuffle*).
-- **Hassas Kontroller:** İlerleme çubuğu üzerinden hızlı sarma, ses seviyesi ayarı ve tek tıkla sessize alma (*mute*).
+- **Geniş Format Desteği:** `.mp3`, `.opus`, `.m4a` (AAC), `.flac` (kayıpsız), `.wav` ve `.webm` ses dosyalarını destekler.
+- **Çalma Modları:** Döngü (*Loop*), Tek Müzik Tekrarı (*Repeat*) ve Rastgele Çalma (*Shuffle*).
+- **Hassas Kontroller & Hızlı Favori:** İlerleme çubuğu üzerinden hızlı sarma, ses seviyesi ayarı, tek tıkla sessize alma (*mute*) ve oynatıcı üzerinden doğrudan favorilere ekleme/çıkarma butonu.
+- **Duyarlı Arayüz (Responsive Layout):** Pencere genişliği daraltıldığında menü ve ana içerik bölümlerini otomatik olarak gizleyip uyarlayan kompakt yerleşim.
 
 ### 🏷️ TagLib ile Metadata ve Kapak Ayrıştırma
 - **Çoklu Etiket Desteği:**
@@ -49,14 +51,15 @@ Ağır ve karmaşık arayüzlerin aksine doğrudan müzik dinleme ve arşiv yön
 - **Dinamik SVG İkonlar:** [assets/icons/](assets/icons) altındaki SVG ikonları seçilen temanın renk paletine göre anlık olarak renklendirilir.
 
 ### 📁 Çalma Listeleri, Favoriler ve Kütüphane Yönetimi
-- **Çoklu Dizin Desteği:** Kütüphaneye birden fazla müzik klasörü eklenebilir (`../musicPath.sett`).
+- **Çoklu Dizin & Varsayılan İndirilenler:** Kütüphaneye birden fazla müzik klasörü eklenebilir (`../musicPath.sett`); ilk açılışta sistemin **İndirilenler (`Downloads`)** ve **Müzik** klasörleri otomatik tanımlanır ve tek tıkla varsayılana sıfırlanabilir.
+- **ZIP ile Oynatma Listesi Taşıma ve Sıkıştırma:** Oynatma listeleri ve içerikleri `.zip` arşivi olarak sıkıştırılıp başka cihazlara kolayca taşınabilir ve açılabilir.
 - **Özel Çalma Listeleri:** Parça seçimi ve özel kapak görseli atamasıyla çalma listesi oluşturma (`../playlists/` ve `../thumbnailsPlaylists/`).
-- **Favori Şarkılar:** Parçaları favorilere ekleme/çıkarma ve `Favoriler.txt` üzerinden tek listede erişim.
-- **Parça Kaldırma Aracı:** Dizin bazlı arama ve çoklu seçim ile kütüphaneden şarkı çıkarma.
+- **Favori Müzikler:** Parçaları oynatıcı butonundan veya sağ tık menüsünden favorilere ekleme/çıkarma ve `Favoriler.txt` üzerinden tek listede erişim.
+- **Medya Silme Aracı:** Dizin bazlı arama ve çoklu seçim ile kütüphaneden/diskten müzik kaldırma.
 
 ### 📥 Entegre Medya İndirici (`yt-dlp` & `FFmpeg`)
 - **Araç Yönetimi:** `yt-dlp` aracını uygulama içerisinden indirme/güncelleme; Windows'ta `FFmpeg` indirme ve Linux'ta sistem `ffmpeg` kurulumunu kontrol etme.
-- **Kaliteli Ses İndirme:** `opus`, `m4a` veya `mp3` formatında, en yüksek ses kalitesi, gömülü kapak resmi (`--embed-thumbnail`), metadata (`--add-metadata`) ve Node.js runtime (`--js-runtimes node`) desteğiyle indirme ve canlı log takibi.
+- **Esnek İndirme Seçenekleri:** Tek parça veya tüm oynatma listesi arasında mod seçimi, özel hedef indirme klasörü belirleme, `opus`, `m4a` (AAC) veya `mp3` formatında en yüksek ses kalitesi, gömülü kapak resmi (`--embed-thumbnail`), metadata (`--add-metadata`) ve Node.js runtime (`--js-runtimes node`) desteğiyle indirme.
 
 ### 🖥️ Sistem Entegrasyonu (MPRIS2 & Global Kısayollar)
 - **MPRIS2 (Linux D-Bus):** `org.mpris.MediaPlayer2` ve `org.mpris.MediaPlayer2.Player` arayüzleri üzerinden masaüstü ortamı medya denetimleriyle (Oynat, Duraklat, Oynat/Duraklat, Sonraki, Önceki) entegrasyon.
@@ -70,8 +73,8 @@ Data Music Player'ı kaynak kodundan derlemek için aşağıdaki bileşenlerin s
 
 * **C++ Derleyicisi:** C++17 destekli derleyici (GCC 11+, Clang, MinGW veya MSVC 2019+)
 * **CMake:** Sürüm 3.16 veya üzeri
-* **Qt Framework:** Qt 6.x (veya Qt 5.x) — Gerekli Modüller: `Widgets`, `Core`, `Network`, `Multimedia`, `Concurrent`, `Svg`, `DBus`
-* **TagLib:** Ses etiketleri ve kapak görselleri için [TagLib](https://taglib.org/)
+* **Qt Framework:** Qt 6.4+ (veya Qt 5.x) — Gerekli Modüller: `Widgets`, `Core`, `Network`, `Multimedia`, `Concurrent`, `Svg`, `DBus` (Linux)
+* **TagLib:** Ses etiketleri ve kapak görselleri için [TagLib](https://taglib.org/) (`CMake` paketi veya `pkg-config` üzerinden)
 * **İsteğe Bağlı (İndirici için):** `FFmpeg` (Linux'ta sistem paket yöneticisinden) ve `Node.js`
 
 ---
@@ -80,16 +83,23 @@ Data Music Player'ı kaynak kodundan derlemek için aşağıdaki bileşenlerin s
 
 ### 1. Depoyu Klonlayın
 ```bash
-git clone https://github.com/DATA35DELETE/Data-Music-Player.git
+git clone --recursive https://github.com/DATA35DELETE/Data-Music-Player.git
 cd Data-Music-Player
 ```
 
-### 2. CMake ile Yapılandırın ve Derleyin
+### 2. Derleyin
 
-#### Linux (Ubuntu / Debian):
+#### Linux (Otomatik Kurulum & Derleme Scripti):
+Dağıtımdan bağımsız (APT, DNF, Pacman, Zypper, APK, XBPS) tüm bağımlılıkları otomatik kurup derlemek için [build.sh](build.sh) scriptini kullanabilirsiniz (kaynak kodun `src/` klasörü içinde olması beklenir; derleme sonrası `app/` klasörüne çıkarır):
 ```bash
-# Gerekli geliştirme paketleri:
-sudo apt-get install build-essential cmake ninja-build qt6-base-dev qt6-multimedia-dev qt6-svg-dev libtag1-dev libx11-dev
+chmod +x build.sh
+./build.sh
+```
+
+#### Linux (Manuel CMake):
+```bash
+# Ubuntu / Debian / Pardus:
+sudo apt-get install build-essential cmake ninja-build pkg-config qt6-base-dev qt6-multimedia-dev qt6-svg-dev libtag-dev libx11-dev
 
 # Derleme:
 cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
@@ -110,10 +120,10 @@ cmake --build build --config Release
 | :--- | :--- | :--- |
 | **Alt + M** | Uygulama İçi | Menü çubuğunu göster / gizle |
 | **Medya Oynat / Duraklat Tuşu** | Global (`QHotkey`) | Oynat / Duraklat |
-| **Sonraki Parça Tuşu** | Global (`QHotkey`) | Sonraki şarkıya geç |
-| **Önceki Parça Tuşu** | Global (`QHotkey`) | Önceki şarkıya geç |
-| **Çift Tıklama** | Liste Üzerinde | Seçilen şarkıyı anında oynat |
-| **Sağ Tık Menüsü** | Liste Üzerinde | Şarkıyı favorilere veya çalma listelerine ekle |
+| **Sonraki Parça Tuşu** | Global (`QHotkey`) | Sonraki müziğe geç |
+| **Önceki Parça Tuşu** | Global (`QHotkey`) | Önceki müziğe geç |
+| **Çift Tıklama** | Liste Üzerinde | Seçilen müziği anında oynat |
+| **Sağ Tık Menüsü** | Liste Üzerinde | Müziği favorilere veya çalma listelerine ekle |
 
 ---
 
@@ -123,6 +133,8 @@ cmake --build build --config Release
 ├── 3rdparty/QHotkey/        # Global klavye kısayolları kütüphanesi
 ├── assets/icons/            # Uygulama içi SVG ikon seti
 ├── assets.qrc               # Qt kaynak dosya tanımları
+├── build.sh                 # Dağıtımdan bağımsız Linux kurulum ve derleme scripti
+├── Changelog.md             # Sürüm değişiklik günlüğü
 ├── CMakeLists.txt           # CMake derleme ve bağımlılık yapılandırması
 ├── config.ini               # Tema ve otomatik güncelleme ayarları
 ├── main.cpp                 # Uygulama giriş noktası
@@ -133,7 +145,7 @@ cmake --build build --config Release
 ├── musicremove.h/.cpp/.ui   # Kütüphaneden parça çıkarma penceresi
 ├── mprisplayer.h/.cpp       # Linux D-Bus MPRIS2 adaptörü
 ├── about.h/.cpp/.ui         # Hakkında penceresi
-├── LICENSE                  # GPL-3.0 Lisans dosyası
+├── LICENSE                  # LGPL-2.1 Lisans dosyası
 └── README.md                # Proje dokümantasyonu
 ```
 
@@ -150,4 +162,4 @@ cmake --build build --config Release
 
 ## 📄 Lisans
 
-Bu proje **GNU General Public License v3.0 (GPL-3.0)** altında lisanslanmıştır. Detaylar için [LICENSE](LICENSE) dosyasına göz atabilirsiniz.
+Bu proje **GNU Lesser General Public License v2.1 (LGPL-2.1)** altında lisanslanmıştır. Detaylar için [LICENSE](LICENSE) dosyasına göz atabilirsiniz.
