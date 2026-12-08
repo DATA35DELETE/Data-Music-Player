@@ -1,3 +1,15 @@
+# Data Music Player 1.3.1v : Native Packages & NetAPI Update
+
+### ✨ Eklenenler
+- **Platforma Özel Kurulum Paketleri:** Farklı işletim sistemleri ve dağıtımlar için yerel kurulum paketleri eklendi:
+  - **Linux:** Debian/Ubuntu (`.deb`), Fedora/RHEL (`.rpm`), Arch Linux (`.pkg.tar.zst`) paketleri ve taşınabilir **AppImage** desteği sayesinde kullanıcıların kendi yerel paket yöneticileri üzerinden kolay kurulum yapabilmesi sağlandı.
+  - **Windows:** Doğrudan sistem kurulumu için Windows Installer (`.msi`) paketi eklendi.
+- **NetAPI (Yerel Socket İletişim Arayüzü):**
+  - Diğer **Data** uygulamalarının (örneğin *Data Text Editor*) soket sistemi üzerinden **Data Music Player** ile haberleşmesini sağlayan **NetAPI** altyapısı eklendi.
+  - İleriye dönük entegrasyonlara temel oluşturan bu arayüz etkinleştirildiğinde harici uygulamalar üzerinden çalan müziği görüntüleme ve parça değiştirme gibi kontroller desteklenir.
+
+---
+
 # Data Music Player 1.3v : Lossless, WebM & ZIP Playlist Update
 
 ### ✨ Eklenenler
