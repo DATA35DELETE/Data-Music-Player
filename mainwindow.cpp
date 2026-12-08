@@ -21,6 +21,7 @@ bool userControl = false;
 bool isPlaylists = false;
 bool isMusicCard = false;
 bool isAutoThemeUpdate = true;
+bool isStartupNetAPI = false;
 
 QMediaPlayer *player;
 QMediaDevices *devices;
@@ -65,11 +66,22 @@ MainWindow::MainWindow(QWidget *parent)
             ui->isAutoThemeUpdateCheck->setCheckState(Qt::Unchecked);
         }
     }
+    if(settFile.value("netAPI").isNull())
+    {
+        settFile.setValue("netAPI", false);
+    }
+    else
+    {
+        isStartupNetAPI = settFile.value("netAPI").value<bool>();
+    }
 
     if(isAutoThemeUpdate)
         configurer = new dataThemeConfigurer();
     else
         configurer = new dataThemeConfigurer(true);
+
+    if(isStartupNetAPI)
+        initNetAPI();
 
     card = new musicCard;
     remove = new musicremove;
@@ -1233,6 +1245,9 @@ void MainWindow::connectors()
                 boxLayout.addWidget(&button);
 
                 d.exec();});
+
+    if(isStartupNetAPI)
+        connect(netAPI, &QUdpSocket::readyRead, this, &MainWindow::netAPI_readyRead);
 }
 void MainWindow::resizeEvent(QResizeEvent *event)
 {
@@ -3444,6 +3459,14 @@ void MainWindow::settingsLoad()
     {
         ui->musicDownloadDir->setText(settFile.value("downloadDir").value<QString>());
     }
+    if(settFile.value("netAPI").isNull())
+    {
+        settFile.setValue("netAPI", false);
+    }
+    else
+    {
+        isStartupNetAPI = settFile.value("netAPI").value<bool>();
+    }
 }
 void MainWindow::settingsSave_clicked()
 {
@@ -3491,6 +3514,11 @@ void MainWindow::settingsSave_clicked()
         settFile.setValue("autoThemeUpdate", "1");
     else if(!ui->isAutoThemeUpdateCheck->isChecked())
         settFile.setValue("autoThemeUpdate", "0");
+
+    if(ui->isNetAPIOpening->isChecked())
+        settFile.setValue("netAPI", true);
+    else
+        settFile.setValue("netAPI", false);
 
     QFile musicsPath("../musicPath.sett");
     if(musicsPath.open(QFile::OpenModeFlag::WriteOnly))
@@ -4148,4 +4176,306 @@ void MainWindow::musicUnzipper()
     {
         QMessageBox(QMessageBox::Warning, "Dosya Seçilmedi", "Hiç bir sıkıştırılmış dosya seçilmedi.").exec();
     }
+}
+
+void MainWindow::initNetAPI()
+{
+    netAPI = new QUdpSocket(this);
+    netAPI->bind(QHostAddress(QHostAddress::LocalHost), 1111);
+}
+
+// dmp : 1111 -> Data Music Player
+// dte : 2222 -> Data Text Editor
+// dar : 3333 -> Data Alarm
+
+void MainWindow::netAPI_readyRead()
+{
+    int rawInputSize = netAPI->pendingDatagramSize();
+
+    char *rawInput = (char*)std::calloc(9, sizeof(char));
+    netAPI->readDatagram(rawInput, rawInputSize);
+
+    QByteArray input(rawInput, rawInputSize);
+    int port = 0;
+
+    if(input.startsWith("dte:"))
+    {
+        port = 2222;
+    }
+    else if(input.startsWith("dar:"))
+    {
+        port = 3333;
+    }
+
+    qDebug() << input;
+
+    if(input.at(4) == '1')
+    {
+        if(player->playbackState() == QMediaPlayer::PlayingState)
+        {
+            QByteArray *msg;
+
+            if(!isPlaylists)
+                msg = new QByteArray(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3").remove(".opus").remove(".m4a").remove(".wav").remove(".webm").remove(".flac").toStdString());
+            else
+                msg = new QByteArray(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".mp3").remove(".opus").remove(".m4a").remove(".wav").remove(".webm").remove(".flac").toStdString());
+
+            int size = msg->size();
+
+            for (int i = 0; i < 1024 - size; ++i) {
+                msg->append("\x00");
+            }
+
+            netAPI->writeDatagram(*msg, msg->size(), QHostAddress(QHostAddress::LocalHost), port);
+
+            delete msg;
+        }
+        else
+        {
+            QByteArray msg("notFound");
+
+            netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
+        }
+    }
+    else if(input.at(4) == '2')
+    {
+        if(player->isAvailable())
+        {
+            player->pause();
+        }
+    }
+    else if(input.at(4) == '3')
+    {
+        if(player->isAvailable())
+        {
+            player->play();
+        }
+    }
+    else if(input.at(4) == '4')
+    {
+        if(player->isAvailable())
+        {
+            player->pause();
+        }
+    }
+    else if(input.at(4) == '5')
+    {
+        if(player->isAvailable())
+        {
+            player->play();
+        }
+    }
+    else if(input.at(4) == '6')
+    {
+        QString indexText;
+        int index = 0;
+
+        for (int i = 6; i < 1024; i++)
+        {
+            if(input.at(i) != '\x00')
+            {
+                indexText.append(input.at(i));
+            }
+            else
+                break;
+        }
+
+        index = indexText.toInt();
+
+        if(!isPlaylists)
+        {
+            if(musics.count() - 1 > index)
+            {
+                player->stop();
+
+                iMusic = index;
+
+                player->setSource(QUrl::fromLocalFile(musics.at(iMusic)));
+
+                player->play();
+
+
+                QByteArray msg("ok");
+
+                netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
+            }
+            else
+            {
+                QByteArray msg("notMusicFound");
+
+                netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
+            }
+        }
+        else
+        {
+            if(playlistsMusics.count() - 1 < index)
+            {
+                player->stop();
+
+                iMusic = index;
+
+                player->setSource(QUrl::fromLocalFile(playlistsMusics.at(iMusic)));
+
+                player->play();
+
+
+                QByteArray msg("ok");
+
+                netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
+            }
+            else
+            {
+                QByteArray msg("notMusicFound");
+
+                netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
+            }
+        }
+
+    }
+    else if(input.at(4) == '7')
+    {
+        QByteArray msg("");
+
+        if(musics.isEmpty())
+        {
+            msg.append("notFound");
+
+            free(rawInput);
+
+            return;
+        }
+
+        for (int i = 0; i < musics.count(); ++i) {
+            msg.append(i);
+            msg.append(":");
+            msg.append(musics.at(i).toStdString().c_str());
+            msg.append("\n");
+        }
+
+        netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
+    }
+    else if(input.at(4) == '8')
+    {
+        QByteArray msg("");
+
+        QString indexText;
+        int index = 0;
+
+        for (int i = 6; i < 1024; i++)
+        {
+            if(input.at(i) != '\x00')
+            {
+                indexText.append(input.at(i));
+            }
+            else
+                break;
+        }
+
+        index = indexText.toInt();
+
+        if(musics.isEmpty())
+        {
+            msg.append("notFound");
+
+            free(rawInput);
+
+            return;
+        }
+
+        QString musicPath = QFileInfo(musics.at(index)).fileName();
+
+        musicPath.remove(".mp3").remove(".opus").remove(".m4a").remove(".wav").remove(".webm").remove(".flac");
+
+        musicPath.append(".jpeg");
+
+        musicPath.prepend("../thumbnails/");
+
+        qDebug() << musicPath;
+
+        if(QFile::exists(musicPath))
+        {
+            QFile musicThubnails(musicPath);
+            if(musicThubnails.open(QFile::OpenModeFlag::ReadOnly))
+            {
+                msg = musicThubnails.readAll();
+            }
+            musicThubnails.close();
+        }
+        else
+        {
+            msg = "<?xml version=\"1.0\" encoding=\"utf-8\"?><!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->"
+                  "<svg fill=\"#FFF\" width=\"800px\" height=\"800px\" viewBox=\"0 0 256 256\" id=\"Flat\"" " xmlns=\"http://www.w3.org/2000/svg\">"
+                                                                                                                      "<path d=\"M215.38477,22.5415a12.00368,12.00368,0,0,0-10.29493-2.1831l-128,32A11.99928,11.99928,0,0,0,68,64V167.3501A39.99353,39.99353,0,1,0,92,204V73.36914l104-26v87.981A39.99353,39.99353,0,1,0,220,172V32A11.99843,11.99843,0,0,0,215.38477,22.5415ZM52,220a16,16,0,1,1,16-16A16.01833,16.01833,0,0,1,52,220Zm128-32a16,16,0,1,1,16-16A16.01833,16.01833,0,0,1,180,188Z\"/>"
+                                                                                                                      "</svg>";
+        }
+
+        netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
+    }
+    else if(input.at(4) == '9')
+    {
+        QByteArray msg("");
+
+        QString indexText;
+        int index = 0;
+
+        for (int i = 6; i < 1024; i++)
+        {
+            if(input.at(i) != '\x00')
+            {
+                indexText.append(input.at(i));
+            }
+            else
+                break;
+        }
+
+        index = indexText.toInt();
+
+        if(musics.isEmpty())
+        {
+            msg.append("notFound");
+
+            free(rawInput);
+
+            return;
+        }
+
+        QString musicPath = musics.at(index);
+
+        qDebug() << musicPath;
+
+        QFile musicSoruce(musicPath);
+        if(musicSoruce.open(QFile::OpenModeFlag::ReadOnly))
+        {
+            msg = musicSoruce.readAll();
+        }
+        musicSoruce.close();
+
+        int chunkSize = msg.size() / 10240;
+        int increasedChunkSize = msg.size() - chunkSize * 10240;
+
+        QVector<QByteArray> *msgList = new QVector<QByteArray>;
+
+        for (int i = 0; i < chunkSize; ++i) {
+            msgList->append(msg.sliced(0, 10240));
+            msg.remove(0, 10240);
+        }
+
+        if(increasedChunkSize < 0)
+        {
+            msgList->append(msg.sliced(0, increasedChunkSize));
+            msg.remove(0, increasedChunkSize);
+        }
+
+        auto _ = QtConcurrent::run([=]()
+        {
+            for (auto i : *msgList) {
+                netAPI->writeDatagram(i, i.size(), QHostAddress(QHostAddress::LocalHost), port);
+
+                QThread::msleep(10);
+            }
+        });
+
+    }
+
+    free(rawInput);
 }

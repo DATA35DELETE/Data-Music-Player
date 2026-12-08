@@ -26,6 +26,7 @@
 #include <QAudioDevice>
 #include <QMediaDevices>
 #include <QCheckBox>
+#include <QUdpSocket>
 
 #include <qhotkey.h>
 
@@ -78,6 +79,7 @@ class MainWindow : public QMainWindow
 
 public:
     QNetworkAccessManager *mngr;
+    QUdpSocket *netAPI;
 
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
@@ -110,6 +112,8 @@ public:
     void musicZipper(QStringList);
     void musicUnzipper();
 
+    void initNetAPI();
+
     Ui::MainWindow *ui;
     musicCard *card;
     musicremove *remove;
@@ -136,6 +140,8 @@ public slots:
     void ytDlpUpdate_clicked();
 
     void ffmpegDownload_clicked();
+
+    void netAPI_readyRead();
 
     //void ayarlariKaydet_clicked();
 
