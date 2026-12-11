@@ -1,3 +1,18 @@
+# Data Music Player 1.3.2v : Albums, MKA Support & NetAPI Fixes
+
+### ✨ Eklenenler
+- **Albüm Özelliği:** Müzik kütüphanesinde parçaların albümlere göre gruplanıp görüntülenebilmesini sağlayan albüm görünümü ve desteği eklendi.
+- **MKA Dosya Formatı Desteği:** Ses formatları arasına Matroska Audio (`.mka`) dosyalarının oynatılması ve kütüphane taramasına dahil edilmesi eklendi.
+- **Pencere Başlığında Sürüm Bilgisi:** Uygulama penceresinin üst başlık çubuğuna aktif sürüm numarasını gösteren sürüm bilgisi eklendi.
+
+### 🐛 Düzeltilenler & İyileştirilenler
+- **Sanatçı İsimlerini Algılama İyileştirmesi:** Ses dosyalarının meta verilerinden (etiketlerden) ve dosya bilgilerinden sanatçı isimlerini ayrıştırma/bulma işlemleri güçlendirildi.
+- **NetAPI Müzik Atlama Düzeltmesi:** Soket tabanlı **NetAPI** arayüzündeki sonraki/önceki parçaya atlama fonksiyonlarında yaşanan hatalar giderildi.
+- **Paketlerdeki TagLib Kütüphane Sorunu:** Kurulum paketlerinde (`.deb`, `.rpm`, `.pkg.tar.zst` vb.) yaşanan **TagLib** bağımlılık ve kütüphane bağlantı sorunları çözüldü.
+- **Genel Hata Düzeltmeleri:** Uygulama genelindeki çeşitli hatalar ve kararlılık sorunları giderildi.
+
+---
+
 # Data Music Player 1.3.1v : Native Packages & NetAPI Update
 
 ### ✨ Eklenenler
