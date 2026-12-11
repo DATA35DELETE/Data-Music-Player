@@ -53,16 +53,17 @@
 
 #include <cstdio>
 
+#define VERSION "1.3.2v"
+
 #ifdef WIN32
 
 #define fileSeparator "\\"
-#define ffmpegVersionNumber "ffmpeg-n9.0-latest-win64-lgpl-9.0"
+#define ffmpegVersionNumber "ffmpeg-master-latest-win64-gpl-shared"
 #define TAGLIB_FILENAME(path) ((path).toStdWString().c_str())
 
 #else
 
 #define fileSeparator "/"
-#define ffmpegVersionNumber "ffmpeg-n9.0-latest-linux64-lgpl-9.0"
 #define TAGLIB_FILENAME(path) ((path).toUtf8().constData())
 
 #endif
@@ -88,6 +89,7 @@ public:
     void connectors();
     void musicsRead();
     void playlistsRead();
+    void albumsRead();
     void readPlaylist(QString);
     void allMusicRead();
 

@@ -35,6 +35,8 @@ MainWindow::MainWindow(QWidget *parent)
 {
     ui->setupUi(this);
 
+    this->setWindowTitle("Data Music Player - " VERSION);
+
     //ui->musicCard->setVisible(false);
     //ui->menus->setVisible(false);
 
@@ -101,6 +103,7 @@ MainWindow::MainWindow(QWidget *parent)
 
     QDir().mkdir("../thumbnails");
     QDir().mkdir("../playlists");
+    QDir().mkdir("../albums");
     QDir().mkdir("../thumbnailsPlaylists");
     QDir().mkdir("../ffmpeg");
     QDir().mkdir("../yt-dlp");
@@ -744,6 +747,16 @@ void MainWindow::connectors()
         qApp->quit();
     });
 
+    connect(ui->actionAlb_mler, &QAction::triggered, this,
+            [=](){
+                isPlaylists = true;
+                player->pause();
+                iMusic = 0;
+
+                ui->pages->setCurrentWidget(ui->albumsPage);
+
+                albumsRead();
+            });
 
     /* Menubar Tema */
 
@@ -765,6 +778,16 @@ void MainWindow::connectors()
 
         ui->pages->setCurrentWidget(ui->allMusicsPage);
     });
+    connect(ui->albumsButton, &QPushButton::clicked, this,
+            [=](){
+                isPlaylists = true;
+                player->pause();
+                iMusic = 0;
+
+                ui->pages->setCurrentWidget(ui->albumsPage);
+
+                albumsRead();
+            });
     connect(ui->playlistButton, &QPushButton::clicked, this,
     [=](){
         isPlaylists = true;
@@ -1008,6 +1031,26 @@ void MainWindow::connectors()
 
         ui->pages->setCurrentWidget(ui->playlistsPage);
     });
+    connect(ui->albumsList, &QListWidget::itemDoubleClicked, this,
+            [=](QListWidgetItem* i){
+
+                if(i == nullptr)
+                    return;
+
+                isPlaylists = true;
+                player->pause();
+                iMusic = 0;
+
+                readPlaylist(QString(ui->albumsList->itemWidget(i)->toolTip()).prepend("../albums/"));
+
+                allMusicRead();
+
+                ui->playlistIcon->setPixmap(ui->albumsList->itemWidget(i)->findChild<QLabel*>("iconLabel")->pixmap());
+                ui->playlistName->setText(ui->albumsList->itemWidget(i)->findChild<QLabel*>("nameLabel")->text());
+                ui->playlistMusicCount->setText(QString::number(playlistsMusics.count()).append(" Müzik"));
+
+                ui->pages->setCurrentWidget(ui->playlistsPage);
+            });
 
     connect(ui->musicsSearcher, &QLineEdit::textChanged, this,
             [=](const QString &text){
@@ -1251,12 +1294,12 @@ void MainWindow::connectors()
 }
 void MainWindow::resizeEvent(QResizeEvent *event)
 {
-    if(event->size().width() < 1150)
+    if(event->size().width() < 1200)
     {
         ui->menus->setVisible(false);
         ui->label->setVisible(false);
 
-        if(event->size().width() < 950)
+        if(event->size().width() < 1000)
         {
             ui->pages->setVisible(false);
 
@@ -1306,7 +1349,7 @@ void MainWindow::musicsRead()
         muzikYollariDir.setFilter(QDir::Filter::Files);
 
         for (auto ii : muzikYollariDir.entryList()) {
-            if(!(ii.endsWith(".opus") || ii.endsWith(".mp3") || ii.endsWith(".m4a") || ii.endsWith(".flac") || ii.endsWith(".wav") || ii.endsWith(".webm")))
+            if(!(ii.endsWith(".opus") || ii.endsWith(".mp3") || ii.endsWith(".m4a") || ii.endsWith(".flac") || ii.endsWith(".wav") || ii.endsWith(".webm") || ii.endsWith(".mka")))
                 continue;
 
             if(!isPlaylists)
@@ -1322,7 +1365,41 @@ void MainWindow::musicsRead()
     if(isPlaylists)
         return;
 
+    QDir removerDir("../albums");
+    removerDir.setFilter(QDir::Filter::Files);
+
+    for (auto i : removerDir.entryList()) {
+        QFile::remove(i.prepend("../albums/"));
+    }
+
     for (auto i : musics) {
+        TagLib::FileRef f(TAGLIB_FILENAME(i));
+
+        if (!f.isNull() && f.tag()) {
+            QString album = QString(f.tag()->album().toCString(true));
+
+            if(!album.isEmpty())
+            {
+                QFile albumFile(album.prepend("../albums/").append(".txt"));
+                if(albumFile.open(QFile::OpenModeFlag::Append))
+                {
+                    QTextStream stream(&albumFile);
+
+                    if(albumFile.size() == 0)
+                    {
+                        stream << i;
+                    }
+                    else
+                    {
+                        stream << "\n" << i;
+                    }
+                }
+                albumFile.close();
+            }
+
+            //qDebug() << "Albüm Adı: " << album.to8Bit(true) << "\n";
+        }
+
         if(i.endsWith(".mp3"))
         {
             TagLib::MPEG::File file(TAGLIB_FILENAME(i));
@@ -1461,6 +1538,33 @@ void MainWindow::musicsRead()
                 rd.read().save(QFileInfo(i).fileName().replace(".flac",".jpeg").prepend("../thumbnails/"), "JPEG");
             }
         }
+        else if(i.endsWith(".mka"))
+        {
+            TagLib::FileRef f(TAGLIB_FILENAME(i));
+
+            // Matroska (.mka/.mkv) ve diğer formatlardaki gömülü resimleri "PICTURE" anahtarıyla çek
+            const auto pictures = f.file()->complexProperties("PICTURE");
+            if (!pictures.isEmpty()) {
+                // İlk resmi al (genellikle front cover)
+                const TagLib::VariantMap &picMap = pictures.front();
+                if (picMap.contains("data")) {
+                    const TagLib::ByteVector imgData = picMap["data"].toByteVector();
+
+                    QFile thumbnailsFotoFile("../tempImage");
+                    if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
+                    {
+                        thumbnailsFotoFile.write(imgData.data(), imgData.size());
+                    }
+                    thumbnailsFotoFile.close();
+
+                    QImageReader rd("../tempImage");
+                    rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
+                    rd.setScaledSize(QSize(40, 40));
+
+                    rd.read().save(QFileInfo(i).fileName().replace(".mka",".jpeg").prepend("../thumbnails/"), "JPEG");
+                }
+            }
+        }
     }
 }
 
@@ -1507,9 +1611,50 @@ void MainWindow::playlistsRead()
         playlists.append(i);
     }
 }
+void MainWindow::albumsRead()
+{
+    ui->albumsList->clear();
+
+    QDir albumsDir("../albums");
+    albumsDir.setFilter(QDir::Filter::Files);
+    albumsDir.setSorting(QDir::SortFlag::Time);
+
+    for (auto i : albumsDir.entryList()) {
+        QListWidgetItem *item = new QListWidgetItem(ui->albumsList);
+
+        QWidget *anaWidget = new QWidget(this);
+        anaWidget->setToolTip(i);
+        QHBoxLayout *anaLayout = new QHBoxLayout(anaWidget);
+        anaWidget->setLayout(anaLayout);
+
+        QLabel *iconLabel = new QLabel;
+        iconLabel->setObjectName("iconLabel");
+        iconLabel->setScaledContents(true);
+        iconLabel->setMaximumSize(QSize(40, 40));
+        iconLabel->setMinimumSize(QSize(40, 40));
+        configurer->setIcon(iconLabel, QString::fromUtf8(":/assets/icons/album.svg"));
+
+        anaLayout->addWidget(iconLabel);
+
+        QLabel *nameLabel = new QLabel;
+        nameLabel->setObjectName("nameLabel");
+        nameLabel->setText(QString(i).remove(".txt"));
+        nameLabel->setWordWrap(true);
+        anaLayout->addWidget(nameLabel);
+
+        item->setSizeHint(anaWidget->sizeHint());
+
+        ui->albumsList->setItemWidget(item, anaWidget);
+    }
+}
 
 void MainWindow::readPlaylist(QString playlistPath)
 {
+    if(playlistPath.contains("/albums/"))
+        ui->playlistReloader->setVisible(false);
+    else
+        ui->playlistReloader->setVisible(true);
+
     playlistsMusics.clear();
 
     QFile playlistFile(playlistPath);
@@ -1783,6 +1928,9 @@ void MainWindow::allMusicRead()
             connect(removeButton, &QPushButton::clicked, this,
                     [=](){
 
+                        if(!QFile::exists(QString(ui->playlistName->text()).append(".txt").prepend("../playlists/")))
+                            return;
+
                         QFile playlistFile(QString(ui->playlistName->text()).append(".txt").prepend("../playlists/"));
 
                         QStringList context;
@@ -1877,8 +2025,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
             ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3"));
 
-            ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
-
             int s = player->duration() / 1000;
             int m = 0,h = 0;
 
@@ -1910,8 +2056,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
             ui->musicDuration->setText(prompt);
 
             ui->allMusicsList->setCurrentRow(iMusic);
-
-            ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
 
             return;
         }
@@ -1958,7 +2102,7 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
         ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3"));
 
-        ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
+        //ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
 
         int s = player->duration() / 1000;
         int m = 0,h = 0;
@@ -1991,8 +2135,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
         ui->musicDuration->setText(prompt);
 
         ui->allMusicsList->setCurrentRow(iMusic);
-
-        ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
     }
     else if(isPlaylists && playlistsMusics.at(iMusic).endsWith(".mp3"))
     {
@@ -2014,8 +2156,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
 
             ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".mp3"));
-
-            ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
 
             int s = player->duration() / 1000;
             int m = 0,h = 0;
@@ -2047,9 +2187,7 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
             ui->musicDuration->setText(prompt);
 
-            ui->allMusicsList->setCurrentRow(iMusic);
-
-            ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".mp3").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
+            ui->listWidget->setCurrentRow(iMusic);
 
             return;
         }
@@ -2096,8 +2234,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
         ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3"));
 
-        ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
-
         int s = player->duration() / 1000;
         int m = 0,h = 0;
 
@@ -2128,9 +2264,7 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
         ui->musicDuration->setText(prompt);
 
-        ui->allMusicsList->setCurrentRow(iMusic);
-
-        ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".mp3").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
+        ui->listWidget->setCurrentRow(iMusic);
     }
     else if(!isPlaylists && musics.at(iMusic).endsWith(".opus"))
     {
@@ -2178,8 +2312,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
                 ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".opus"));
 
-                ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
-
                 int s = player->duration() / 1000;
                 int m = 0,h = 0;
 
@@ -2211,8 +2343,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 ui->musicDuration->setText(prompt);
 
                 ui->allMusicsList->setCurrentRow(iMusic);
-
-                ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().remove(".opus").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
             }
         }
         else
@@ -2225,8 +2355,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
 
             ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".opus"));
-
-            ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
 
             int s = player->duration() / 1000;
             int m = 0,h = 0;
@@ -2259,8 +2387,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
             ui->musicDuration->setText(prompt);
 
             ui->allMusicsList->setCurrentRow(iMusic);
-
-            ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().remove(".opus").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
 
             return;
         }
@@ -2311,8 +2437,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
                 ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".opus"));
 
-                ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
-
                 int s = player->duration() / 1000;
                 int m = 0,h = 0;
 
@@ -2344,8 +2468,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 ui->musicDuration->setText(prompt);
 
                 ui->listWidget->setCurrentRow(iMusic);
-
-                ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".opus").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
             }
         }
         else
@@ -2356,8 +2478,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
 
             ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".opus"));
-
-            ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
 
             int s = player->duration() / 1000;
             int m = 0,h = 0;
@@ -2389,9 +2509,7 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
             ui->musicDuration->setText(prompt);
 
-            ui->allMusicsList->setCurrentRow(iMusic);
-
-            ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".opus").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
+            ui->listWidget->setCurrentRow(iMusic);
 
             return;
         }
@@ -2443,8 +2561,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
                     ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".m4a"));
 
-                    ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
-
                     int s = player->duration() / 1000;
                     int m = 0,h = 0;
 
@@ -2476,8 +2592,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                     ui->musicDuration->setText(prompt);
 
                     ui->allMusicsList->setCurrentRow(iMusic);
-
-                    ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().remove(".m4a").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
                 }
             }
 
@@ -2489,8 +2603,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                     configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
 
                 ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".m4a"));
-
-                ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
 
                 int s = player->duration() / 1000;
                 int m = 0,h = 0;
@@ -2523,8 +2635,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 ui->musicDuration->setText(prompt);
 
                 ui->allMusicsList->setCurrentRow(iMusic);
-
-                ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().remove(".m4a").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
 
                 return;
             }
@@ -2577,8 +2687,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
                     ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".m4a"));
 
-                    ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
-
                     int s = player->duration() / 1000;
                     int m = 0,h = 0;
 
@@ -2610,8 +2718,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                     ui->musicDuration->setText(prompt);
 
                     ui->listWidget->setCurrentRow(iMusic);
-
-                    ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".m4a").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
                 }
             }
             else
@@ -2622,8 +2728,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                     configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
 
                 ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".m4a"));
-
-                ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
 
                 int s = player->duration() / 1000;
                 int m = 0,h = 0;
@@ -2657,8 +2761,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
                 ui->listWidget->setCurrentRow(iMusic);
 
-                ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".m4a").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
-
                 return;
             }
         }
@@ -2681,9 +2783,7 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
             else
                 configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
 
-            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".opus"));
-
-            ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
+            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".flac"));
 
             int s = player->duration() / 1000;
             int m = 0,h = 0;
@@ -2716,140 +2816,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
             ui->musicDuration->setText(prompt);
 
             ui->allMusicsList->setCurrentRow(iMusic);
-
-            ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().remove(".opus").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
-
-            return;
-        }
-        else
-        {
-            TagLib::FLAC::Picture* picture = picList.front();
-            TagLib::ByteVector data = picture->data();
-
-            QFile thumbnailsFotoFile("../tempImage2");
-            if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-            {
-                thumbnailsFotoFile.write(data.data(), data.size());
-            }
-            thumbnailsFotoFile.close();
-
-            QImageReader rd("../tempImage2");
-            rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-            rd.setScaledSize(QSize(200,200));
-
-            QImage readBoku = rd.read();
-
-            QPixmap yuvarlak(readBoku.size());
-            yuvarlak.fill(Qt::transparent);
-
-            QPainter cizici(&yuvarlak);
-            cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-            QPainterPath ciziciPath;
-            ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-            cizici.setClipPath(ciziciPath);
-            cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-            if(!isMusicCard)
-                ui->musicsThumbnails->setPixmap(yuvarlak);
-            else
-                card->musicCardThumbnails->setPixmap(yuvarlak);
-
-            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".opus"));
-
-            ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
-
-            int s = player->duration() / 1000;
-            int m = 0,h = 0;
-
-            while(s >= 60)
-            {
-                m++;
-
-                s -= 60;
-            }
-            while(m >= 60)
-            {
-                h++;
-
-                m -= 60;
-            }
-
-            QString prompt = "";
-
-            if(h < 10)
-                prompt.append("0");
-            prompt.append(QString::number(h)).append(":");
-            if(m < 10)
-                prompt.append("0");
-            prompt.append(QString::number(m)).append(":");
-            if(s < 10)
-                prompt.append("0");
-            prompt.append(QString::number(s));
-
-            ui->musicDuration->setText(prompt);
-
-            ui->allMusicsList->setCurrentRow(iMusic);
-
-            ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().remove(".opus").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
-        }
-    }
-    else if(isPlaylists && playlistsMusics.at(iMusic).endsWith(".flac"))
-    {
-        TagLib::FLAC::File file(TAGLIB_FILENAME(musics.at(iMusic)));
-
-        if (!file.isValid()) {
-            qDebug() << "Dosya okunamadi veya gecersiz!";
-        }
-
-        TagLib::List<TagLib::FLAC::Picture*> picList = file.pictureList();
-
-        if (picList.isEmpty()) {
-            qDebug() << "Bu FLAC dosyasinda kapak resmi bulunamadi.";
-
-            if(!isMusicCard)
-                configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-            else
-                configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-
-            ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".flac"));
-
-            ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
-
-            int s = player->duration() / 1000;
-            int m = 0,h = 0;
-
-            while(s >= 60)
-            {
-                m++;
-
-                s -= 60;
-            }
-            while(m >= 60)
-            {
-                h++;
-
-                m -= 60;
-            }
-
-            QString prompt = "";
-
-            if(h < 10)
-                prompt.append("0");
-            prompt.append(QString::number(h)).append(":");
-            if(m < 10)
-                prompt.append("0");
-            prompt.append(QString::number(m)).append(":");
-            if(s < 10)
-                prompt.append("0");
-            prompt.append(QString::number(s));
-
-            ui->musicDuration->setText(prompt);
-
-            ui->allMusicsList->setCurrentRow(iMusic);
-
-            ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".flac").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
 
             return;
         }
@@ -2890,7 +2856,58 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
             ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".flac"));
 
-            ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
+            int s = player->duration() / 1000;
+            int m = 0,h = 0;
+
+            while(s >= 60)
+            {
+                m++;
+
+                s -= 60;
+            }
+            while(m >= 60)
+            {
+                h++;
+
+                m -= 60;
+            }
+
+            QString prompt = "";
+
+            if(h < 10)
+                prompt.append("0");
+            prompt.append(QString::number(h)).append(":");
+            if(m < 10)
+                prompt.append("0");
+            prompt.append(QString::number(m)).append(":");
+            if(s < 10)
+                prompt.append("0");
+            prompt.append(QString::number(s));
+
+            ui->musicDuration->setText(prompt);
+
+            ui->allMusicsList->setCurrentRow(iMusic);
+        }
+    }
+    else if(isPlaylists && playlistsMusics.at(iMusic).endsWith(".flac"))
+    {
+        TagLib::FLAC::File file(TAGLIB_FILENAME(playlistsMusics.at(iMusic)));
+
+        if (!file.isValid()) {
+            qDebug() << "Dosya okunamadi veya gecersiz!";
+        }
+
+        TagLib::List<TagLib::FLAC::Picture*> picList = file.pictureList();
+
+        if (picList.isEmpty()) {
+            qDebug() << "Bu FLAC dosyasinda kapak resmi bulunamadi.";
+
+            if(!isMusicCard)
+                configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
+            else
+                configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
+
+            ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".flac"));
 
             int s = player->duration() / 1000;
             int m = 0,h = 0;
@@ -2924,7 +2941,76 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
             ui->listWidget->setCurrentRow(iMusic);
 
-            ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".flac").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
+            return;
+        }
+        else
+        {
+            TagLib::FLAC::Picture* picture = picList.front();
+            TagLib::ByteVector data = picture->data();
+
+            QFile thumbnailsFotoFile("../tempImage2");
+            if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
+            {
+                thumbnailsFotoFile.write(data.data(), data.size());
+            }
+            thumbnailsFotoFile.close();
+
+            QImageReader rd("../tempImage2");
+            rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
+            rd.setScaledSize(QSize(200,200));
+
+            QImage readBoku = rd.read();
+
+            QPixmap yuvarlak(readBoku.size());
+            yuvarlak.fill(Qt::transparent);
+
+            QPainter cizici(&yuvarlak);
+            cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+
+            QPainterPath ciziciPath;
+            ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
+
+            cizici.setClipPath(ciziciPath);
+            cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
+
+            if(!isMusicCard)
+                ui->musicsThumbnails->setPixmap(yuvarlak);
+            else
+                card->musicCardThumbnails->setPixmap(yuvarlak);
+
+            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".flac"));
+
+            int s = player->duration() / 1000;
+            int m = 0,h = 0;
+
+            while(s >= 60)
+            {
+                m++;
+
+                s -= 60;
+            }
+            while(m >= 60)
+            {
+                h++;
+
+                m -= 60;
+            }
+
+            QString prompt = "";
+
+            if(h < 10)
+                prompt.append("0");
+            prompt.append(QString::number(h)).append(":");
+            if(m < 10)
+                prompt.append("0");
+            prompt.append(QString::number(m)).append(":");
+            if(s < 10)
+                prompt.append("0");
+            prompt.append(QString::number(s));
+
+            ui->musicDuration->setText(prompt);
+
+            ui->listWidget->setCurrentRow(iMusic);
         }
     }
     else
@@ -2935,12 +3021,9 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
             configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
 
         if(isPlaylists)
-            ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".wav").remove(".webm"));
+            ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".wav").remove(".webm").remove(".mka"));
         else
-            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".wav").remove(".webm"));
-
-
-        ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
+            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".wav").remove(".webm").remove(".mka"));
 
         int s = player->duration() / 1000;
         int m = 0,h = 0;
@@ -2972,15 +3055,40 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
         ui->musicDuration->setText(prompt);
 
-        ui->allMusicsList->setCurrentRow(iMusic);
-
-        if(isPlaylists)
-            ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".wav").remove(".webm").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
+        if(!isPlaylists)
+            ui->allMusicsList->setCurrentRow(iMusic);
         else
-            ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().remove(".wav").remove(".webm").append(" | ").append((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>()));
-
+            ui->listWidget->setCurrentRow(iMusic);
 
         return;
+    }
+
+
+    if(!isPlaylists)
+    {
+        TagLib::FileRef f(TAGLIB_FILENAME(musics.at(iMusic)));
+        if (f.tag()) {
+            ui->musicsAuthor->setText(QString::fromStdString(f.tag()->artist().to8Bit(true)));
+            ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().append(" | ").append(QString::fromStdString(f.tag()->artist().to8Bit(true))));
+        }
+        else
+        {
+            ui->musicsAuthor->setText(QString::fromStdString("Belirtilmemiş"));
+            ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().append(" | Belirtilmemiş"));
+        }
+    }
+    else
+    {
+        TagLib::FileRef f(TAGLIB_FILENAME(playlistsMusics.at(iMusic)));
+        if (f.tag()) {
+            ui->musicsAuthor->setText(QString::fromStdString(f.tag()->artist().to8Bit(true)));
+            ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().append(" | ").append(QString::fromStdString(f.tag()->artist().to8Bit(true))));
+        }
+        else
+        {
+            ui->musicsAuthor->setText(QString::fromStdString("Belirtilmemiş"));
+            ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().append(" | Belirtilmemiş"));
+        }
     }
 }
 void MainWindow::player_positionChanged(qint64 position)
@@ -3786,7 +3894,7 @@ void MainWindow::ytDlpUpdate_clicked()
 #ifdef WIN32
     updateProc->start("..\\yt-dlp\\yt-dlp.exe", {"-U"});
 #else
-    updateProc->start("..\\yt-dlp\\yt-dlp_linux", {"-U"});
+    updateProc->start("../yt-dlp/yt-dlp_linux", {"-U"});
 #endif
 }
 
@@ -3829,7 +3937,7 @@ void MainWindow::medyaIndirme(QString url)
         env.remove("LD_LIBRARY_PATH");
         env.insert("PATH", "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin");
         ytDlpIndirme->setProcessEnvironment(env);
-        ytDlpIndirme->setWorkingDirectory(QCoreApplication::applicationDirPath());
+        ytDlpIndirme->setWorkingDirectory(QDir::currentPath());
 #endif
 
         connect(ytDlpIndirme, &QProcess::finished, this,
@@ -3885,6 +3993,8 @@ void MainWindow::medyaIndirme(QString url)
             args << "--audio-format" << "flac";
         else if(ui->musicDownloadFormat->currentIndex() == 4)
             args << "--audio-format" << "wav";
+        else if(ui->musicDownloadFormat->currentIndex() == 6)
+            args << "--remux-video" << "mka";
 
         args << "--audio-quality" << "0";
         if(ui->musicDownloadFormat->currentIndex() != 4 && ui->musicDownloadFormat->currentIndex() != 5)
@@ -3917,6 +4027,8 @@ void MainWindow::medyaIndirme(QString url)
             args << "--audio-format" << "flac";
         else if(ui->musicDownloadFormat->currentIndex() == 4)
             args << "--audio-format" << "wav";
+        else if(ui->musicDownloadFormat->currentIndex() == 6)
+            args << "--remux-video" << "mka";
 
         args << "--audio-quality" << "0";
 
@@ -4253,17 +4365,29 @@ void MainWindow::netAPI_readyRead()
     }
     else if(input.at(4) == '4')
     {
-        if(player->isAvailable())
+        if(mod == 1)
         {
-            player->pause();
+            mod = 0;
+
+            nextMusic(true);
+
+            mod = 1;
         }
+        else
+            nextMusic(true);
     }
     else if(input.at(4) == '5')
     {
-        if(player->isAvailable())
+        if(mod == 1)
         {
-            player->play();
+            mod = 0;
+
+            nextMusic(false);
+
+            mod = 1;
         }
+        else
+            nextMusic(false);
     }
     else if(input.at(4) == '6')
     {

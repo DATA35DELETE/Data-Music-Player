@@ -104,6 +104,13 @@
          </widget>
         </item>
         <item>
+         <widget class="QPushButton" name="albumsButton">
+          <property name="text">
+           <string>Albümler</string>
+          </property>
+         </widget>
+        </item>
+        <item>
          <widget class="QPushButton" name="settingsButton">
           <property name="toolTip">
            <string>Ayarları açar.</string>
@@ -539,6 +546,23 @@
         </item>
        </layout>
       </widget>
+      <widget class="QWidget" name="albumsPage">
+       <layout class="QGridLayout" name="gridLayout_11">
+        <item row="0" column="0">
+         <widget class="QLabel" name="label_17">
+          <property name="text">
+           <string>Albümler</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="QListWidget" name="albumsList"/>
+        </item>
+       </layout>
+      </widget>
       <widget class="QWidget" name="settingsPage">
        <layout class="QGridLayout" name="gridLayout_7">
         <item row="0" column="0" colspan="2">
@@ -568,8 +592,8 @@
             <rect>
              <x>0</x>
              <y>0</y>
-             <width>779</width>
-             <height>479</height>
+             <width>325</width>
+             <height>424</height>
             </rect>
            </property>
            <layout class="QGridLayout" name="gridLayout_10">
@@ -1001,6 +1025,11 @@ li.checked::marker { content: &quot;\2612&quot;; }
              <item>
               <property name="text">
                <string>Webm</string>
+              </property>
+             </item>
+             <item>
+              <property name="text">
+               <string>Mka</string>
               </property>
              </item>
             </widget>
@@ -1469,6 +1498,7 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <addaction name="actionGiri"/>
     <addaction name="actionT_m_ark_lar"/>
     <addaction name="action_alma_Listeleri"/>
+    <addaction name="actionAlb_mler"/>
     <addaction name="actionAyarlar"/>
     <addaction name="actionM_zik_ndir"/>
    </widget>
@@ -1647,6 +1677,11 @@ li.checked::marker { content: &quot;\2612&quot;; }
   <action name="actionVarsay_lan">
    <property name="text">
     <string>Varsayılan</string>
+   </property>
+  </action>
+  <action name="actionAlb_mler">
+   <property name="text">
+    <string>Albümler</string>
    </property>
   </action>
  </widget>

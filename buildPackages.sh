@@ -83,7 +83,10 @@ if command -v ninja >/dev/null 2>&1; then
     CMAKE_GEN=(-G Ninja)
 fi
 
-cmake -S "${SRC_DIR}" -B "${BUILD_DIR}" "${CMAKE_GEN[@]}" -DCMAKE_BUILD_TYPE=Release
+cmake -S "${SRC_DIR}" -B "${BUILD_DIR}" "${CMAKE_GEN[@]}" \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_BUILD_RPATH='$ORIGIN/lib' \
+    -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
 cmake --build "${BUILD_DIR}" --config Release --parallel "$(nproc 2>/dev/null || echo 4)"
 
 BUILT_BIN="${BUILD_DIR}/${BIN_NAME}"
@@ -112,15 +115,25 @@ populate_usr_tree() {
     mkdir -p \
         "${root}/usr/bin" \
         "${root}/usr/lib/${BIN_NAME}" \
+        "${root}/usr/lib/${BIN_NAME}/lib" \
         "${root}/usr/share/applications" \
         "${root}/usr/share/icons/hicolor/scalable/apps" \
         "${root}/usr/share/icons/hicolor/256x256/apps" \
         "${root}/usr/share/pixmaps"
 
-    # Gerçek ikili dosya ve varsayılan config
+    # Gerçek ikili dosya, varsayılan config ve TagLib kütüphanesi
     install -m 755 "${BUILT_BIN}" "${root}/usr/lib/${BIN_NAME}/${BIN_NAME}"
     if [ -f "${SRC_DIR}/config.ini" ]; then
         install -m 644 "${SRC_DIR}/config.ini" "${root}/usr/lib/${BIN_NAME}/config.ini"
+    fi
+
+    local taglib_so
+    taglib_so="$(ldd "${BUILT_BIN}" 2>/dev/null | awk '/libtag\.so\./ {print $3; exit}' || true)"
+    if [ -n "${taglib_so}" ] && [ -f "${taglib_so}" ]; then
+        cp -L "${taglib_so}" "${root}/usr/lib/${BIN_NAME}/lib/$(basename "${taglib_so}")"
+        chmod 755 "${root}/usr/lib/${BIN_NAME}/lib/$(basename "${taglib_so}")"
+    else
+        warn "TagLib paylaşımlı kütüphanesi (libtag.so.*) otomatik tespit edilemedi."
     fi
 
     # Kullanıcı başına yazılabilir çalışma dizini sarmalayıcısı
@@ -133,6 +146,7 @@ mkdir -p "${APP_RUN_DIR}"
 if [ ! -f "${APP_RUN_DIR}/config.ini" ] && [ -f "/usr/lib/dataMusicPlayer/config.ini" ]; then
     cp "/usr/lib/dataMusicPlayer/config.ini" "${APP_RUN_DIR}/config.ini"
 fi
+export LD_LIBRARY_PATH="/usr/lib/dataMusicPlayer/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 cd "${APP_RUN_DIR}"
 exec "/usr/lib/dataMusicPlayer/dataMusicPlayer" "$@"
 EOF
@@ -185,7 +199,7 @@ Architecture: ${DEB_ARCH}
 Installed-Size: ${installed_kb}
 Maintainer: Muhammet Enes Karaboga <data.delete3509@gmail.com>
 Homepage: https://github.com/DATA35DELETE/Data-Music-Player
-Depends: libc6, libstdc++6, libqt6core6t64 | libqt6core6, libqt6gui6t64 | libqt6gui6, libqt6widgets6t64 | libqt6widgets6, libqt6network6t64 | libqt6network6, libqt6multimedia6, libqt6svg6, libqt6dbus6t64 | libqt6dbus6, libtag2 | libtag1v5 | libtag1v5-vanilla, libx11-6
+Depends: libc6, libstdc++6, zlib1g, libqt6core6t64 | libqt6core6, libqt6gui6t64 | libqt6gui6, libqt6widgets6t64 | libqt6widgets6, libqt6network6t64 | libqt6network6, libqt6multimedia6, libqt6svg6, libqt6dbus6t64 | libqt6dbus6, libx11-6
 Recommends: ffmpeg, nodejs, unzip, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good
 Description: Modern, hafif ve ozellestirilebilir masaustu muzik calar
  Data Music Player, C++17 ve Qt 6 ile gelistirilmis; coklu format destegi
@@ -247,7 +261,7 @@ Summary:        Modern, hafif ve ozellestirilebilir masaustu muzik calar
 License:        LGPL-2.1-only
 URL:            https://github.com/DATA35DELETE/Data-Music-Player
 AutoReqProv:    no
-Requires:       qt6-qtbase, qt6-qtmultimedia, qt6-qtsvg, taglib, libX11
+Requires:       qt6-qtbase, qt6-qtmultimedia, qt6-qtsvg, zlib, libX11
 Recommends:     ffmpeg-free, nodejs, unzip
 
 %description
@@ -324,7 +338,7 @@ license = LGPL-2.1-only
 depend = qt6-base
 depend = qt6-multimedia
 depend = qt6-svg
-depend = taglib
+depend = zlib
 depend = libx11
 optdepend = ffmpeg: Medya indirme ve donusturme destegi
 optdepend = nodejs: yt-dlp JS runtime destegi
@@ -359,6 +373,7 @@ mkdir -p "${APP_RUN_DIR}"
 if [ ! -f "${APP_RUN_DIR}/config.ini" ] && [ -f "${HERE}/usr/lib/dataMusicPlayer/config.ini" ]; then
     cp "${HERE}/usr/lib/dataMusicPlayer/config.ini" "${APP_RUN_DIR}/config.ini"
 fi
+export LD_LIBRARY_PATH="${HERE}/usr/lib/dataMusicPlayer/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 cd "${APP_RUN_DIR}"
 exec "${HERE}/usr/lib/dataMusicPlayer/dataMusicPlayer" "$@"
 EOF
