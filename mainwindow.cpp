@@ -187,7 +187,7 @@ void MainWindow::iconsUpdate()
     configurer->setIcon(aboutWin->icon, QString::fromUtf8(":/assets/icons/nota.svg"));
     configurer->setIcon(ui->allMusicZipper, QString::fromUtf8(":/assets/icons/upload.svg"));
     configurer->setIcon(ui->musicCompDownload, QString::fromUtf8(":/assets/icons/download.svg"));
-    configurer->setIcon(ui->playlistComposserButton, QString::fromUtf8(":/assets/icons/download.svg"));
+    configurer->setIcon(ui->playlistComposserButton, QString::fromUtf8(":/assets/icons/upload.svg"));
 }
 
 void MainWindow::connectors()
@@ -1294,12 +1294,12 @@ void MainWindow::connectors()
 }
 void MainWindow::resizeEvent(QResizeEvent *event)
 {
-    if(event->size().width() < 1200)
+    if(event->size().width() < 1250)
     {
         ui->menus->setVisible(false);
         ui->label->setVisible(false);
 
-        if(event->size().width() < 1000)
+        if(event->size().width() < 1050)
         {
             ui->pages->setVisible(false);
 
@@ -1309,7 +1309,7 @@ void MainWindow::resizeEvent(QResizeEvent *event)
         }
 
         ui->pages->setVisible(true);
-        ui->musicCard->setMaximumWidth(250);
+        ui->musicCard->setMaximumWidth(270);
 
         return;
     }
@@ -1317,7 +1317,7 @@ void MainWindow::resizeEvent(QResizeEvent *event)
     ui->pages->setVisible(true);
     ui->label->setVisible(true);
     ui->menus->setVisible(true);
-    ui->musicCard->setMaximumWidth(250);
+    ui->musicCard->setMaximumWidth(270);
 }
 
 void MainWindow::musicsRead()
@@ -2056,85 +2056,86 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
             ui->musicDuration->setText(prompt);
 
             ui->allMusicsList->setCurrentRow(iMusic);
-
-            return;
         }
+        else
+        {
 
             // 4. İlk resim çerçevesini al (genellikle ön kapaktır)
-        auto* picFrame = dynamic_cast<TagLib::ID3v2::AttachedPictureFrame*>(frames.front());
-        if (!picFrame) {
-            return;
+            auto* picFrame = dynamic_cast<TagLib::ID3v2::AttachedPictureFrame*>(frames.front());
+            if (!picFrame) {
+                return;
+            }
+
+                // 5. Görsel verisini al ve dosyaya yaz
+            TagLib::ByteVector imageData = picFrame->picture();
+
+                // QFileInfo(i).fileName().replace(".mp3",".jpeg").prepend("../thumbnails/")
+            QFile thumbnailsFotoFile("../tempImage2");
+            if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
+            {
+                thumbnailsFotoFile.write(imageData.data(), imageData.size());
+            }
+            thumbnailsFotoFile.close();
+
+            QImageReader rd("../tempImage2");
+            rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
+            rd.setScaledSize(QSize(200,200));
+
+            QImage readBoku = rd.read();
+
+            QPixmap yuvarlak(readBoku.size());
+            yuvarlak.fill(Qt::transparent);
+
+            QPainter cizici(&yuvarlak);
+            cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+
+            QPainterPath ciziciPath;
+            ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
+
+            cizici.setClipPath(ciziciPath);
+            cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
+
+            if(!isMusicCard)
+                ui->musicsThumbnails->setPixmap(yuvarlak);
+            else
+                card->musicCardThumbnails->setPixmap(yuvarlak);
+
+            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3"));
+
+            //ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
+
+            int s = player->duration() / 1000;
+            int m = 0,h = 0;
+
+            while(s >= 60)
+            {
+                m++;
+
+                s -= 60;
+            }
+            while(m >= 60)
+            {
+                h++;
+
+                m -= 60;
+            }
+
+            QString prompt = "";
+
+            if(h < 10)
+                prompt.append("0");
+            prompt.append(QString::number(h)).append(":");
+            if(m < 10)
+                prompt.append("0");
+            prompt.append(QString::number(m)).append(":");
+            if(s < 10)
+                prompt.append("0");
+            prompt.append(QString::number(s));
+
+            ui->musicDuration->setText(prompt);
+
+            ui->allMusicsList->setCurrentRow(iMusic);
         }
-
-            // 5. Görsel verisini al ve dosyaya yaz
-        TagLib::ByteVector imageData = picFrame->picture();
-
-            // QFileInfo(i).fileName().replace(".mp3",".jpeg").prepend("../thumbnails/")
-        QFile thumbnailsFotoFile("../tempImage2");
-        if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-        {
-            thumbnailsFotoFile.write(imageData.data(), imageData.size());
-        }
-        thumbnailsFotoFile.close();
-
-        QImageReader rd("../tempImage2");
-        rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-        rd.setScaledSize(QSize(200,200));
-
-        QImage readBoku = rd.read();
-
-        QPixmap yuvarlak(readBoku.size());
-        yuvarlak.fill(Qt::transparent);
-
-        QPainter cizici(&yuvarlak);
-        cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-        QPainterPath ciziciPath;
-        ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-        cizici.setClipPath(ciziciPath);
-        cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-        if(!isMusicCard)
-            ui->musicsThumbnails->setPixmap(yuvarlak);
-        else
-            card->musicCardThumbnails->setPixmap(yuvarlak);
-
-        ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3"));
-
-        //ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
-
-        int s = player->duration() / 1000;
-        int m = 0,h = 0;
-
-        while(s >= 60)
-        {
-            m++;
-
-            s -= 60;
-        }
-        while(m >= 60)
-        {
-            h++;
-
-            m -= 60;
-        }
-
-        QString prompt = "";
-
-        if(h < 10)
-            prompt.append("0");
-        prompt.append(QString::number(h)).append(":");
-        if(m < 10)
-            prompt.append("0");
-        prompt.append(QString::number(m)).append(":");
-        if(s < 10)
-            prompt.append("0");
-        prompt.append(QString::number(s));
-
-        ui->musicDuration->setText(prompt);
-
-        ui->allMusicsList->setCurrentRow(iMusic);
     }
     else if(isPlaylists && playlistsMusics.at(iMusic).endsWith(".mp3"))
     {
@@ -2188,83 +2189,85 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
             ui->musicDuration->setText(prompt);
 
             ui->listWidget->setCurrentRow(iMusic);
-
-            return;
         }
-
-        // 4. İlk resim çerçevesini al (genellikle ön kapaktır)
-        auto* picFrame = dynamic_cast<TagLib::ID3v2::AttachedPictureFrame*>(frames.front());
-        if (!picFrame) {
-            return;
-        }
-
-        // 5. Görsel verisini al ve dosyaya yaz
-        TagLib::ByteVector imageData = picFrame->picture();
-
-        // QFileInfo(i).fileName().replace(".mp3",".jpeg").prepend("../thumbnails/")
-        QFile thumbnailsFotoFile("../tempImage2");
-        if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-        {
-            thumbnailsFotoFile.write(imageData.data(), imageData.size());
-        }
-        thumbnailsFotoFile.close();
-
-        QImageReader rd("../tempImage2");
-        rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-        rd.setScaledSize(QSize(200,200));
-
-        QImage readBoku = rd.read();
-
-        QPixmap yuvarlak(readBoku.size());
-        yuvarlak.fill(Qt::transparent);
-
-        QPainter cizici(&yuvarlak);
-        cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-        QPainterPath ciziciPath;
-        ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-        cizici.setClipPath(ciziciPath);
-        cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-        if(!isMusicCard)
-            ui->musicsThumbnails->setPixmap(yuvarlak);
         else
-            card->musicCardThumbnails->setPixmap(yuvarlak);
-
-        ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3"));
-
-        int s = player->duration() / 1000;
-        int m = 0,h = 0;
-
-        while(s >= 60)
         {
-            m++;
 
-            s -= 60;
+
+            // 4. İlk resim çerçevesini al (genellikle ön kapaktır)
+            auto* picFrame = dynamic_cast<TagLib::ID3v2::AttachedPictureFrame*>(frames.front());
+            if (!picFrame) {
+                return;
+            }
+
+            // 5. Görsel verisini al ve dosyaya yaz
+            TagLib::ByteVector imageData = picFrame->picture();
+
+            // QFileInfo(i).fileName().replace(".mp3",".jpeg").prepend("../thumbnails/")
+            QFile thumbnailsFotoFile("../tempImage2");
+            if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
+            {
+                thumbnailsFotoFile.write(imageData.data(), imageData.size());
+            }
+            thumbnailsFotoFile.close();
+
+            QImageReader rd("../tempImage2");
+            rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
+            rd.setScaledSize(QSize(200,200));
+
+            QImage readBoku = rd.read();
+
+            QPixmap yuvarlak(readBoku.size());
+            yuvarlak.fill(Qt::transparent);
+
+            QPainter cizici(&yuvarlak);
+            cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+
+            QPainterPath ciziciPath;
+            ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
+
+            cizici.setClipPath(ciziciPath);
+            cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
+
+            if(!isMusicCard)
+                ui->musicsThumbnails->setPixmap(yuvarlak);
+            else
+                card->musicCardThumbnails->setPixmap(yuvarlak);
+
+            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3"));
+
+            int s = player->duration() / 1000;
+            int m = 0,h = 0;
+
+            while(s >= 60)
+            {
+                m++;
+
+                s -= 60;
+            }
+            while(m >= 60)
+            {
+                h++;
+
+                m -= 60;
+            }
+
+            QString prompt = "";
+
+            if(h < 10)
+                prompt.append("0");
+            prompt.append(QString::number(h)).append(":");
+            if(m < 10)
+                prompt.append("0");
+            prompt.append(QString::number(m)).append(":");
+            if(s < 10)
+                prompt.append("0");
+            prompt.append(QString::number(s));
+
+            ui->musicDuration->setText(prompt);
+
+            ui->listWidget->setCurrentRow(iMusic);
         }
-        while(m >= 60)
-        {
-            h++;
-
-            m -= 60;
-        }
-
-        QString prompt = "";
-
-        if(h < 10)
-            prompt.append("0");
-        prompt.append(QString::number(h)).append(":");
-        if(m < 10)
-            prompt.append("0");
-        prompt.append(QString::number(m)).append(":");
-        if(s < 10)
-            prompt.append("0");
-        prompt.append(QString::number(s));
-
-        ui->musicDuration->setText(prompt);
-
-        ui->listWidget->setCurrentRow(iMusic);
     }
     else if(!isPlaylists && musics.at(iMusic).endsWith(".opus"))
     {
@@ -2387,8 +2390,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
             ui->musicDuration->setText(prompt);
 
             ui->allMusicsList->setCurrentRow(iMusic);
-
-            return;
         }
     }
     else if(isPlaylists && playlistsMusics.at(iMusic).endsWith(".opus"))
@@ -2510,8 +2511,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
             ui->musicDuration->setText(prompt);
 
             ui->listWidget->setCurrentRow(iMusic);
-
-            return;
         }
     }
     else if(!isPlaylists && musics.at(iMusic).endsWith(".m4a"))
@@ -2635,8 +2634,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 ui->musicDuration->setText(prompt);
 
                 ui->allMusicsList->setCurrentRow(iMusic);
-
-                return;
             }
         }
     }
@@ -2760,8 +2757,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 ui->musicDuration->setText(prompt);
 
                 ui->listWidget->setCurrentRow(iMusic);
-
-                return;
             }
         }
     }
@@ -2816,8 +2811,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
             ui->musicDuration->setText(prompt);
 
             ui->allMusicsList->setCurrentRow(iMusic);
-
-            return;
         }
         else
         {
@@ -2940,8 +2933,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
             ui->musicDuration->setText(prompt);
 
             ui->listWidget->setCurrentRow(iMusic);
-
-            return;
         }
         else
         {
@@ -3067,26 +3058,26 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
     if(!isPlaylists)
     {
         TagLib::FileRef f(TAGLIB_FILENAME(musics.at(iMusic)));
-        if (f.tag()) {
+        if (!QString::fromStdString(f.tag()->artist().to8Bit(true)).isEmpty()) {
             ui->musicsAuthor->setText(QString::fromStdString(f.tag()->artist().to8Bit(true)));
             ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().append(" | ").append(QString::fromStdString(f.tag()->artist().to8Bit(true))));
         }
         else
         {
-            ui->musicsAuthor->setText(QString::fromStdString("Belirtilmemiş"));
+            ui->musicsAuthor->setText("Belirtilmemiş");
             ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().append(" | Belirtilmemiş"));
         }
     }
     else
     {
         TagLib::FileRef f(TAGLIB_FILENAME(playlistsMusics.at(iMusic)));
-        if (f.tag()) {
+        if (!QString::fromStdString(f.tag()->artist().to8Bit(true)).isEmpty()) {
             ui->musicsAuthor->setText(QString::fromStdString(f.tag()->artist().to8Bit(true)));
             ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().append(" | ").append(QString::fromStdString(f.tag()->artist().to8Bit(true))));
         }
         else
         {
-            ui->musicsAuthor->setText(QString::fromStdString("Belirtilmemiş"));
+            ui->musicsAuthor->setText("Belirtilmemiş");
             ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().append(" | Belirtilmemiş"));
         }
     }
@@ -3228,7 +3219,7 @@ void MainWindow::musicMod_clicked()
     }
 }
 
-void MainWindow::nextMusic(bool isNext)
+void MainWindow:: nextMusic(bool isNext)
 {
    if(isPlaylists && playlistsMusics.isEmpty())
         return;
@@ -3265,7 +3256,10 @@ void MainWindow::nextMusic(bool isNext)
         }
         else if(mod == 2)
         {
-            iMusic = QRandomGenerator::global()->bounded(musics.count());
+            if(!isPlaylists)
+                iMusic = QRandomGenerator::global()->bounded(musics.count());
+            else
+                iMusic = QRandomGenerator::global()->bounded(playlistsMusics.count());
 
             player->stop();
 

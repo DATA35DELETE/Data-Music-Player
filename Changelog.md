@@ -1,3 +1,11 @@
+# Data Music Player 1.3.3v : UI Polish & Stability Update
+
+### 🐛 Düzeltilenler & İyileştirilenler
+- **Arayüz İyileştirmeleri ve Görsel Düzeltmeler:** Uygulama genelindeki görsel uyumsuzluklar ve arayüz bileşenlerinde yaşanan çeşitli yerleşim/görünüm sıkıntıları giderildi.
+- **Genel Hata Düzeltmeleri:** Kararlılığı ve kullanıcı deneyimini etkileyen çeşitli hatalar çözüldü.
+
+---
+
 # Data Music Player 1.3.2v : Albums, MKA Support & NetAPI Fixes
 
 ### ✨ Eklenenler
