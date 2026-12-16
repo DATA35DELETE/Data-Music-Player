@@ -57,6 +57,60 @@ else
     err "CMakeLists.txt bulunamadı (${SCRIPT_DIR} veya ${SCRIPT_DIR}/src)."
 fi
 
+# Gerekli derleme ve paketleme araçlarını kur (eksikse)
+ensure_build_and_pkg_tools() {
+    local need_install=0
+    for cmd in cmake ninja g++ git pkg-config dpkg-deb rpmbuild zstd curl; do
+        if ! command -v "$cmd" >/dev/null 2>&1; then
+            need_install=1
+            break
+        fi
+    done
+
+    if [ "$need_install" -eq 0 ] && pkg-config --exists taglib 2>/dev/null; then
+        return 0
+    fi
+
+    local sudo_cmd=""
+    if [ "$(id -u)" -ne 0 ]; then
+        if command -v sudo >/dev/null 2>&1; then
+            sudo_cmd="sudo"
+        else
+            err "Eksik paketleri kurmak için root yetkisi veya 'sudo' gerekli."
+        fi
+    fi
+
+    if command -v apt-get >/dev/null 2>&1; then
+        log "Debian/Ubuntu derleme ve paketleme bağımlılıkları kuruluyor..."
+        $sudo_cmd apt-get update
+        local taglib_pkg="libtag1-dev"
+        if apt-cache policy libtag-dev 2>/dev/null | grep -qE 'Candidate:\s+[^<(]'; then
+            taglib_pkg="libtag-dev"
+        fi
+        $sudo_cmd apt-get install -y \
+            build-essential cmake ninja-build git pkg-config binutils \
+            qt6-base-dev qt6-multimedia-dev qt6-svg-dev \
+            "$taglib_pkg" libx11-dev \
+            dpkg-dev rpm zstd curl
+    elif command -v dnf >/dev/null 2>&1; then
+        log "DNF derleme ve paketleme bağımlılıkları kuruluyor..."
+        $sudo_cmd dnf install -y \
+            gcc-c++ cmake ninja-build git pkgconf-pkg-config binutils \
+            qt6-qtbase-devel qt6-qtmultimedia-devel qt6-qtsvg-devel \
+            taglib-devel libX11-devel \
+            rpm-build zstd curl
+    elif command -v pacman >/dev/null 2>&1; then
+        log "Pacman derleme ve paketleme bağımlılıkları kuruluyor..."
+        $sudo_cmd pacman -Sy --needed --noconfirm \
+            base-devel cmake ninja git pkgconf binutils \
+            qt6-base qt6-multimedia qt6-svg \
+            taglib libx11 \
+            zstd curl
+    fi
+}
+
+ensure_build_and_pkg_tools
+
 # Gerekli araç kontrolleri
 for cmd in cmake tar zstd; do
     command -v "$cmd" >/dev/null 2>&1 || err "'$cmd' komutu bulunamadı. Lütfen kurun."
@@ -199,8 +253,8 @@ Architecture: ${DEB_ARCH}
 Installed-Size: ${installed_kb}
 Maintainer: Muhammet Enes Karaboga <data.delete3509@gmail.com>
 Homepage: https://github.com/DATA35DELETE/Data-Music-Player
-Depends: libc6, libstdc++6, zlib1g, libqt6core6t64 | libqt6core6, libqt6gui6t64 | libqt6gui6, libqt6widgets6t64 | libqt6widgets6, libqt6network6t64 | libqt6network6, libqt6multimedia6, libqt6svg6, libqt6dbus6t64 | libqt6dbus6, libx11-6
-Recommends: ffmpeg, nodejs, unzip, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good
+Depends: libc6, libstdc++6, zlib1g, libqt6core6t64 | libqt6core6, libqt6gui6t64 | libqt6gui6, libqt6widgets6t64 | libqt6widgets6, libqt6network6t64 | libqt6network6, libqt6multimedia6, libqt6svg6, libqt6dbus6t64 | libqt6dbus6, libx11-6, libxcb-cursor0, ffmpeg, nodejs, unzip, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good
+Recommends: qt6-wayland, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, gstreamer1.0-libav
 Description: Modern, hafif ve ozellestirilebilir masaustu muzik calar
  Data Music Player, C++17 ve Qt 6 ile gelistirilmis; coklu format destegi
  (MP3, Opus, M4A, FLAC, WAV, WebM), TagLib kapak ayristirma, dinamik SVG
@@ -261,8 +315,8 @@ Summary:        Modern, hafif ve ozellestirilebilir masaustu muzik calar
 License:        LGPL-2.1-only
 URL:            https://github.com/DATA35DELETE/Data-Music-Player
 AutoReqProv:    no
-Requires:       qt6-qtbase, qt6-qtmultimedia, qt6-qtsvg, zlib, libX11
-Recommends:     ffmpeg-free, nodejs, unzip
+Requires:       qt6-qtbase, qt6-qtmultimedia, qt6-qtsvg, zlib, libX11, (ffmpeg or ffmpeg-free), nodejs, unzip, gstreamer1-plugins-base, gstreamer1-plugins-good
+Recommends:     qt6-qtwayland, xcb-util-cursor, gstreamer1-libav
 
 %description
 Data Music Player, C++17 ve Qt 6 altyapisiyla gelistirilmis modern, hafif
@@ -340,9 +394,16 @@ depend = qt6-multimedia
 depend = qt6-svg
 depend = zlib
 depend = libx11
-optdepend = ffmpeg: Medya indirme ve donusturme destegi
-optdepend = nodejs: yt-dlp JS runtime destegi
-optdepend = unzip: Tema ve arac paketlerini acma
+depend = xcb-util-cursor
+depend = ffmpeg
+depend = nodejs
+depend = unzip
+depend = gst-plugins-base
+depend = gst-plugins-good
+optdepend = qt6-wayland: Wayland masaustu ortami destegi
+optdepend = gst-plugins-bad: Ek ses kodek destegi
+optdepend = gst-plugins-ugly: Ek ses kodek destegi
+optdepend = gst-libav: FFmpeg tabanli ek kodek destegi
 EOF
 
     local out_arch="${PACKAGES_DIR}/${BIN_NAME}-${APP_VERSION}.pkg.tar.zst"
