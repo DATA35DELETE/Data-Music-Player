@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_NAME="data-music-player"
 BIN_NAME="dataMusicPlayer"
 DISPLAY_NAME="Data Music Player"
-APP_VERSION="${1:-${APP_VERSION:-1.3.3}}"
+APP_VERSION="${1:-${APP_VERSION:-1.3.4}}"
 PACKAGES_DIR="${SCRIPT_DIR}/packages"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/dmp-pkg-XXXXXX")"
 CACHE_DIR="${HOME}/.cache/data-music-player-pkg"
@@ -85,7 +85,7 @@ fi
 
 cmake -S "${SRC_DIR}" -B "${BUILD_DIR}" "${CMAKE_GEN[@]}" \
     -DCMAKE_BUILD_TYPE=Release \
-    -DCMAKE_BUILD_RPATH='$ORIGIN/lib' \
+    -DCMAKE_INSTALL_RPATH='$ORIGIN/lib' \
     -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
 cmake --build "${BUILD_DIR}" --config Release --parallel "$(nproc 2>/dev/null || echo 4)"
 

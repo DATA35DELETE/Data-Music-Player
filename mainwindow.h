@@ -27,6 +27,7 @@
 #include <QMediaDevices>
 #include <QCheckBox>
 #include <QUdpSocket>
+#include <QScroller>
 
 #include <qhotkey.h>
 
@@ -44,6 +45,7 @@
 #include <tag.h>
 #include <tpropertymap.h>
 #include <wavfile.h>
+#include <unsynchronizedlyricsframe.h>
 
 #include "musiccard.h"
 #include "musicremove.h"
@@ -53,7 +55,7 @@
 
 #include <cstdio>
 
-#define VERSION "1.3.3v"
+#define VERSION "1.3.4v"
 
 #ifdef WIN32
 
@@ -73,6 +75,15 @@ namespace Ui {
 class MainWindow;
 }
 QT_END_NAMESPACE
+
+class settings_ctx{
+public:
+    int theme;
+    QStringList musicsFolders;
+    bool isInstallStartupThemes;
+    QString downloadDir;
+    bool isNetAPI_Startup;
+};
 
 class MainWindow : public QMainWindow
 {
@@ -99,6 +110,7 @@ public:
     void nextMusic(bool);
 
     void settingsLoad();
+    void settingsSave();
 
     void medyaIndirme(QString);
 
@@ -149,5 +161,9 @@ public slots:
 
 private:
     MprisPlayer *mpris;
+    QPropertyAnimation *m_anim1;
+
+    settings_ctx *stt_ctx;
 };
+
 #endif // MAINWINDOW_H

@@ -43,8 +43,14 @@ MainWindow::MainWindow(QWidget *parent)
     loadChangelog();
 
     ui->allMusicsList->setUniformItemSizes(true);
+    ui->allMusicsList->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    QScroller::grabGesture(ui->allMusicsList->viewport(), QScroller::LeftMouseButtonGesture);
     ui->playlistsList->setUniformItemSizes(true);
+    ui->playlistsList->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    QScroller::grabGesture(ui->playlistsList->viewport(), QScroller::LeftMouseButtonGesture);
     ui->listWidget->setUniformItemSizes(true);
+    ui->listWidget->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    QScroller::grabGesture(ui->listWidget->viewport(), QScroller::LeftMouseButtonGesture);
 
     QSettings settFile("./config.ini", QSettings::IniFormat);
     if(settFile.value("autoThemeUpdate").isNull())
@@ -89,6 +95,7 @@ MainWindow::MainWindow(QWidget *parent)
     remove = new musicremove;
     playlistAdd = new playlistadd;
     aboutWin = new about;
+    stt_ctx = new settings_ctx;
 
     mainWindow = this;
 
@@ -2004,6 +2011,82 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
     if(status != QMediaPlayer::MediaStatus::BufferedMedia)
         return;
 
+    TagLib::FileRef *musicAuthorFile;
+
+    if(!isPlaylists)
+    {
+        musicAuthorFile = new TagLib::FileRef(TAGLIB_FILENAME(musics.at(iMusic)));
+    }
+    else
+    {
+        musicAuthorFile = new TagLib::FileRef(TAGLIB_FILENAME(playlistsMusics.at(iMusic)));
+    }
+
+    QString musicAuthor = QString::fromStdString(musicAuthorFile->tag()->artist().to8Bit(true));
+    delete musicAuthorFile;
+
+    QString *musicName;
+    if(!isPlaylists)
+        musicName = new QString((QFileInfo(musics.at(iMusic)).fileName()));
+    else
+        musicName = new QString((QFileInfo(playlistsMusics.at(iMusic)).fileName()));
+    musicName->remove(".opus");
+    musicName->remove(".m4a");
+    musicName->remove(".mp3");
+    musicName->remove(".wav");
+    musicName->remove(".mka");
+    musicName->remove(".webm");
+    musicName->remove(".flac");
+
+    if (!musicAuthor.isEmpty()) {
+        ui->musicsAuthor->setText(musicAuthor);
+        ui->statusbar->showMessage(QString(*musicName).append(" | ").append(musicAuthor));
+        ui->musicsName->setText(*musicName);
+    }
+    else
+    {
+        ui->musicsAuthor->setText("Belirtilmemiş");
+        ui->statusbar->showMessage(QString(*musicName).append(" | ").append("Belirtilmemiş"));
+        ui->musicsName->setText(*musicName);
+    }
+
+    int s = player->duration() / 1000;
+    int m = 0,h = 0;
+
+    while(s >= 60)
+    {
+        m++;
+
+        s -= 60;
+    }
+    while(m >= 60)
+    {
+        h++;
+
+        m -= 60;
+    }
+
+    QString prompt = "";
+
+    if(h < 10)
+        prompt.append("0");
+    prompt.append(QString::number(h)).append(":");
+    if(m < 10)
+        prompt.append("0");
+    prompt.append(QString::number(m)).append(":");
+    if(s < 10)
+        prompt.append("0");
+    prompt.append(QString::number(s));
+
+    if(!isPlaylists)
+        ui->allMusicsList->setCurrentRow(iMusic);
+    else
+        ui->listWidget->setCurrentRow(iMusic);
+
+    ui->musicDuration->setText(prompt);
+
+    delete musicName;
+
     if(!isPlaylists && musics.at(iMusic).endsWith(".mp3"))
     {
         TagLib::MPEG::File file = TagLib::MPEG::File(TAGLIB_FILENAME(musics.at(iMusic)));
@@ -2022,40 +2105,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
             else
                 configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-
-            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3"));
-
-            int s = player->duration() / 1000;
-            int m = 0,h = 0;
-
-            while(s >= 60)
-            {
-                m++;
-
-                s -= 60;
-            }
-            while(m >= 60)
-            {
-                h++;
-
-                m -= 60;
-            }
-
-            QString prompt = "";
-
-            if(h < 10)
-                prompt.append("0");
-            prompt.append(QString::number(h)).append(":");
-            if(m < 10)
-                prompt.append("0");
-            prompt.append(QString::number(m)).append(":");
-            if(s < 10)
-                prompt.append("0");
-            prompt.append(QString::number(s));
-
-            ui->musicDuration->setText(prompt);
-
-            ui->allMusicsList->setCurrentRow(iMusic);
         }
         else
         {
@@ -2100,41 +2149,7 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
             else
                 card->musicCardThumbnails->setPixmap(yuvarlak);
 
-            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3"));
-
             //ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
-
-            int s = player->duration() / 1000;
-            int m = 0,h = 0;
-
-            while(s >= 60)
-            {
-                m++;
-
-                s -= 60;
-            }
-            while(m >= 60)
-            {
-                h++;
-
-                m -= 60;
-            }
-
-            QString prompt = "";
-
-            if(h < 10)
-                prompt.append("0");
-            prompt.append(QString::number(h)).append(":");
-            if(m < 10)
-                prompt.append("0");
-            prompt.append(QString::number(m)).append(":");
-            if(s < 10)
-                prompt.append("0");
-            prompt.append(QString::number(s));
-
-            ui->musicDuration->setText(prompt);
-
-            ui->allMusicsList->setCurrentRow(iMusic);
         }
     }
     else if(isPlaylists && playlistsMusics.at(iMusic).endsWith(".mp3"))
@@ -2155,45 +2170,9 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
             else
                 configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-
-            ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".mp3"));
-
-            int s = player->duration() / 1000;
-            int m = 0,h = 0;
-
-            while(s >= 60)
-            {
-                m++;
-
-                s -= 60;
-            }
-            while(m >= 60)
-            {
-                h++;
-
-                m -= 60;
-            }
-
-            QString prompt = "";
-
-            if(h < 10)
-                prompt.append("0");
-            prompt.append(QString::number(h)).append(":");
-            if(m < 10)
-                prompt.append("0");
-            prompt.append(QString::number(m)).append(":");
-            if(s < 10)
-                prompt.append("0");
-            prompt.append(QString::number(s));
-
-            ui->musicDuration->setText(prompt);
-
-            ui->listWidget->setCurrentRow(iMusic);
         }
         else
         {
-
-
             // 4. İlk resim çerçevesini al (genellikle ön kapaktır)
             auto* picFrame = dynamic_cast<TagLib::ID3v2::AttachedPictureFrame*>(frames.front());
             if (!picFrame) {
@@ -2233,40 +2212,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 ui->musicsThumbnails->setPixmap(yuvarlak);
             else
                 card->musicCardThumbnails->setPixmap(yuvarlak);
-
-            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3"));
-
-            int s = player->duration() / 1000;
-            int m = 0,h = 0;
-
-            while(s >= 60)
-            {
-                m++;
-
-                s -= 60;
-            }
-            while(m >= 60)
-            {
-                h++;
-
-                m -= 60;
-            }
-
-            QString prompt = "";
-
-            if(h < 10)
-                prompt.append("0");
-            prompt.append(QString::number(h)).append(":");
-            if(m < 10)
-                prompt.append("0");
-            prompt.append(QString::number(m)).append(":");
-            if(s < 10)
-                prompt.append("0");
-            prompt.append(QString::number(s));
-
-            ui->musicDuration->setText(prompt);
-
-            ui->listWidget->setCurrentRow(iMusic);
         }
     }
     else if(!isPlaylists && musics.at(iMusic).endsWith(".opus"))
@@ -2312,40 +2257,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                     ui->musicsThumbnails->setPixmap(yuvarlak);
                 else
                     card->musicCardThumbnails->setPixmap(yuvarlak);
-
-                ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".opus"));
-
-                int s = player->duration() / 1000;
-                int m = 0,h = 0;
-
-                while(s >= 60)
-                {
-                    m++;
-
-                    s -= 60;
-                }
-                while(m >= 60)
-                {
-                    h++;
-
-                    m -= 60;
-                }
-
-                QString prompt = "";
-
-                if(h < 10)
-                    prompt.append("0");
-                prompt.append(QString::number(h)).append(":");
-                if(m < 10)
-                    prompt.append("0");
-                prompt.append(QString::number(m)).append(":");
-                if(s < 10)
-                    prompt.append("0");
-                prompt.append(QString::number(s));
-
-                ui->musicDuration->setText(prompt);
-
-                ui->allMusicsList->setCurrentRow(iMusic);
             }
         }
         else
@@ -2356,40 +2267,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
             else
                 configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-
-            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".opus"));
-
-            int s = player->duration() / 1000;
-            int m = 0,h = 0;
-
-            while(s >= 60)
-            {
-                m++;
-
-                s -= 60;
-            }
-            while(m >= 60)
-            {
-                h++;
-
-                m -= 60;
-            }
-
-            QString prompt = "";
-
-            if(h < 10)
-                prompt.append("0");
-            prompt.append(QString::number(h)).append(":");
-            if(m < 10)
-                prompt.append("0");
-            prompt.append(QString::number(m)).append(":");
-            if(s < 10)
-                prompt.append("0");
-            prompt.append(QString::number(s));
-
-            ui->musicDuration->setText(prompt);
-
-            ui->allMusicsList->setCurrentRow(iMusic);
         }
     }
     else if(isPlaylists && playlistsMusics.at(iMusic).endsWith(".opus"))
@@ -2435,40 +2312,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                     ui->musicsThumbnails->setPixmap(yuvarlak);
                 else
                     card->musicCardThumbnails->setPixmap(yuvarlak);
-
-                ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".opus"));
-
-                int s = player->duration() / 1000;
-                int m = 0,h = 0;
-
-                while(s >= 60)
-                {
-                    m++;
-
-                    s -= 60;
-                }
-                while(m >= 60)
-                {
-                    h++;
-
-                    m -= 60;
-                }
-
-                QString prompt = "";
-
-                if(h < 10)
-                    prompt.append("0");
-                prompt.append(QString::number(h)).append(":");
-                if(m < 10)
-                    prompt.append("0");
-                prompt.append(QString::number(m)).append(":");
-                if(s < 10)
-                    prompt.append("0");
-                prompt.append(QString::number(s));
-
-                ui->musicDuration->setText(prompt);
-
-                ui->listWidget->setCurrentRow(iMusic);
             }
         }
         else
@@ -2477,40 +2320,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
             else
                 configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-
-            ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".opus"));
-
-            int s = player->duration() / 1000;
-            int m = 0,h = 0;
-
-            while(s >= 60)
-            {
-                m++;
-
-                s -= 60;
-            }
-            while(m >= 60)
-            {
-                h++;
-
-                m -= 60;
-            }
-
-            QString prompt = "";
-
-            if(h < 10)
-                prompt.append("0");
-            prompt.append(QString::number(h)).append(":");
-            if(m < 10)
-                prompt.append("0");
-            prompt.append(QString::number(m)).append(":");
-            if(s < 10)
-                prompt.append("0");
-            prompt.append(QString::number(s));
-
-            ui->musicDuration->setText(prompt);
-
-            ui->listWidget->setCurrentRow(iMusic);
         }
     }
     else if(!isPlaylists && musics.at(iMusic).endsWith(".m4a"))
@@ -2557,40 +2366,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                         ui->musicsThumbnails->setPixmap(yuvarlak);
                     else
                         card->musicCardThumbnails->setPixmap(yuvarlak);
-
-                    ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".m4a"));
-
-                    int s = player->duration() / 1000;
-                    int m = 0,h = 0;
-
-                    while(s >= 60)
-                    {
-                        m++;
-
-                        s -= 60;
-                    }
-                    while(m >= 60)
-                    {
-                        h++;
-
-                        m -= 60;
-                    }
-
-                    QString prompt = "";
-
-                    if(h < 10)
-                        prompt.append("0");
-                    prompt.append(QString::number(h)).append(":");
-                    if(m < 10)
-                        prompt.append("0");
-                    prompt.append(QString::number(m)).append(":");
-                    if(s < 10)
-                        prompt.append("0");
-                    prompt.append(QString::number(s));
-
-                    ui->musicDuration->setText(prompt);
-
-                    ui->allMusicsList->setCurrentRow(iMusic);
                 }
             }
 
@@ -2600,40 +2375,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                     configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
                 else
                     configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-
-                ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".m4a"));
-
-                int s = player->duration() / 1000;
-                int m = 0,h = 0;
-
-                while(s >= 60)
-                {
-                    m++;
-
-                    s -= 60;
-                }
-                while(m >= 60)
-                {
-                    h++;
-
-                    m -= 60;
-                }
-
-                QString prompt = "";
-
-                if(h < 10)
-                    prompt.append("0");
-                prompt.append(QString::number(h)).append(":");
-                if(m < 10)
-                    prompt.append("0");
-                prompt.append(QString::number(m)).append(":");
-                if(s < 10)
-                    prompt.append("0");
-                prompt.append(QString::number(s));
-
-                ui->musicDuration->setText(prompt);
-
-                ui->allMusicsList->setCurrentRow(iMusic);
             }
         }
     }
@@ -2681,40 +2422,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                         ui->musicsThumbnails->setPixmap(yuvarlak);
                     else
                         card->musicCardThumbnails->setPixmap(yuvarlak);
-
-                    ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".m4a"));
-
-                    int s = player->duration() / 1000;
-                    int m = 0,h = 0;
-
-                    while(s >= 60)
-                    {
-                        m++;
-
-                        s -= 60;
-                    }
-                    while(m >= 60)
-                    {
-                        h++;
-
-                        m -= 60;
-                    }
-
-                    QString prompt = "";
-
-                    if(h < 10)
-                        prompt.append("0");
-                    prompt.append(QString::number(h)).append(":");
-                    if(m < 10)
-                        prompt.append("0");
-                    prompt.append(QString::number(m)).append(":");
-                    if(s < 10)
-                        prompt.append("0");
-                    prompt.append(QString::number(s));
-
-                    ui->musicDuration->setText(prompt);
-
-                    ui->listWidget->setCurrentRow(iMusic);
                 }
             }
             else
@@ -2723,40 +2430,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                     configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
                 else
                     configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-
-                ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".m4a"));
-
-                int s = player->duration() / 1000;
-                int m = 0,h = 0;
-
-                while(s >= 60)
-                {
-                    m++;
-
-                    s -= 60;
-                }
-                while(m >= 60)
-                {
-                    h++;
-
-                    m -= 60;
-                }
-
-                QString prompt = "";
-
-                if(h < 10)
-                    prompt.append("0");
-                prompt.append(QString::number(h)).append(":");
-                if(m < 10)
-                    prompt.append("0");
-                prompt.append(QString::number(m)).append(":");
-                if(s < 10)
-                    prompt.append("0");
-                prompt.append(QString::number(s));
-
-                ui->musicDuration->setText(prompt);
-
-                ui->listWidget->setCurrentRow(iMusic);
             }
         }
     }
@@ -2772,45 +2445,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
         if (picList.isEmpty()) {
             qDebug() << "Bu FLAC dosyasinda kapak resmi bulunamadi.";
-
-            if(!isMusicCard)
-                configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-            else
-                configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-
-            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".flac"));
-
-            int s = player->duration() / 1000;
-            int m = 0,h = 0;
-
-            while(s >= 60)
-            {
-                m++;
-
-                s -= 60;
-            }
-            while(m >= 60)
-            {
-                h++;
-
-                m -= 60;
-            }
-
-            QString prompt = "";
-
-            if(h < 10)
-                prompt.append("0");
-            prompt.append(QString::number(h)).append(":");
-            if(m < 10)
-                prompt.append("0");
-            prompt.append(QString::number(m)).append(":");
-            if(s < 10)
-                prompt.append("0");
-            prompt.append(QString::number(s));
-
-            ui->musicDuration->setText(prompt);
-
-            ui->allMusicsList->setCurrentRow(iMusic);
         }
         else
         {
@@ -2846,40 +2480,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 ui->musicsThumbnails->setPixmap(yuvarlak);
             else
                 card->musicCardThumbnails->setPixmap(yuvarlak);
-
-            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".flac"));
-
-            int s = player->duration() / 1000;
-            int m = 0,h = 0;
-
-            while(s >= 60)
-            {
-                m++;
-
-                s -= 60;
-            }
-            while(m >= 60)
-            {
-                h++;
-
-                m -= 60;
-            }
-
-            QString prompt = "";
-
-            if(h < 10)
-                prompt.append("0");
-            prompt.append(QString::number(h)).append(":");
-            if(m < 10)
-                prompt.append("0");
-            prompt.append(QString::number(m)).append(":");
-            if(s < 10)
-                prompt.append("0");
-            prompt.append(QString::number(s));
-
-            ui->musicDuration->setText(prompt);
-
-            ui->allMusicsList->setCurrentRow(iMusic);
         }
     }
     else if(isPlaylists && playlistsMusics.at(iMusic).endsWith(".flac"))
@@ -2899,40 +2499,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
             else
                 configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-
-            ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".flac"));
-
-            int s = player->duration() / 1000;
-            int m = 0,h = 0;
-
-            while(s >= 60)
-            {
-                m++;
-
-                s -= 60;
-            }
-            while(m >= 60)
-            {
-                h++;
-
-                m -= 60;
-            }
-
-            QString prompt = "";
-
-            if(h < 10)
-                prompt.append("0");
-            prompt.append(QString::number(h)).append(":");
-            if(m < 10)
-                prompt.append("0");
-            prompt.append(QString::number(m)).append(":");
-            if(s < 10)
-                prompt.append("0");
-            prompt.append(QString::number(s));
-
-            ui->musicDuration->setText(prompt);
-
-            ui->listWidget->setCurrentRow(iMusic);
         }
         else
         {
@@ -2968,40 +2534,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
                 ui->musicsThumbnails->setPixmap(yuvarlak);
             else
                 card->musicCardThumbnails->setPixmap(yuvarlak);
-
-            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".flac"));
-
-            int s = player->duration() / 1000;
-            int m = 0,h = 0;
-
-            while(s >= 60)
-            {
-                m++;
-
-                s -= 60;
-            }
-            while(m >= 60)
-            {
-                h++;
-
-                m -= 60;
-            }
-
-            QString prompt = "";
-
-            if(h < 10)
-                prompt.append("0");
-            prompt.append(QString::number(h)).append(":");
-            if(m < 10)
-                prompt.append("0");
-            prompt.append(QString::number(m)).append(":");
-            if(s < 10)
-                prompt.append("0");
-            prompt.append(QString::number(s));
-
-            ui->musicDuration->setText(prompt);
-
-            ui->listWidget->setCurrentRow(iMusic);
         }
     }
     else
@@ -3010,76 +2542,6 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
             configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
         else
             configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-
-        if(isPlaylists)
-            ui->musicsName->setText(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".wav").remove(".webm").remove(".mka"));
-        else
-            ui->musicsName->setText(QFileInfo(musics.at(iMusic)).fileName().remove(".wav").remove(".webm").remove(".mka"));
-
-        int s = player->duration() / 1000;
-        int m = 0,h = 0;
-
-        while(s >= 60)
-        {
-            m++;
-
-            s -= 60;
-        }
-        while(m >= 60)
-        {
-            h++;
-
-            m -= 60;
-        }
-
-        QString prompt = "";
-
-        if(h < 10)
-            prompt.append("0");
-        prompt.append(QString::number(h)).append(":");
-        if(m < 10)
-            prompt.append("0");
-        prompt.append(QString::number(m)).append(":");
-        if(s < 10)
-            prompt.append("0");
-        prompt.append(QString::number(s));
-
-        ui->musicDuration->setText(prompt);
-
-        if(!isPlaylists)
-            ui->allMusicsList->setCurrentRow(iMusic);
-        else
-            ui->listWidget->setCurrentRow(iMusic);
-
-        return;
-    }
-
-
-    if(!isPlaylists)
-    {
-        TagLib::FileRef f(TAGLIB_FILENAME(musics.at(iMusic)));
-        if (!QString::fromStdString(f.tag()->artist().to8Bit(true)).isEmpty()) {
-            ui->musicsAuthor->setText(QString::fromStdString(f.tag()->artist().to8Bit(true)));
-            ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().append(" | ").append(QString::fromStdString(f.tag()->artist().to8Bit(true))));
-        }
-        else
-        {
-            ui->musicsAuthor->setText("Belirtilmemiş");
-            ui->statusbar->showMessage(QFileInfo(musics.at(iMusic)).fileName().append(" | Belirtilmemiş"));
-        }
-    }
-    else
-    {
-        TagLib::FileRef f(TAGLIB_FILENAME(playlistsMusics.at(iMusic)));
-        if (!QString::fromStdString(f.tag()->artist().to8Bit(true)).isEmpty()) {
-            ui->musicsAuthor->setText(QString::fromStdString(f.tag()->artist().to8Bit(true)));
-            ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().append(" | ").append(QString::fromStdString(f.tag()->artist().to8Bit(true))));
-        }
-        else
-        {
-            ui->musicsAuthor->setText("Belirtilmemiş");
-            ui->statusbar->showMessage(QFileInfo(playlistsMusics.at(iMusic)).fileName().append(" | Belirtilmemiş"));
-        }
     }
 }
 void MainWindow::player_positionChanged(qint64 position)
@@ -3391,6 +2853,8 @@ void MainWindow::settingsLoad()
 
         configurer->setApplicationTheme(qApp, Themes::Black);
         configurer->setTheme(Themes::Black);
+
+        stt_ctx->theme = 0;
     }
     else
     {
@@ -3402,6 +2866,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::Black);
 
             ui->themeColor->setCurrentIndex(1);
+
+            stt_ctx->theme = 0;
         }
         else if(theme.contains("white"))
         {
@@ -3409,6 +2875,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::White);
 
             ui->themeColor->setCurrentIndex(0);
+
+            stt_ctx->theme = 1;
         }
         else if(theme.contains("grayDark"))
         {
@@ -3416,6 +2884,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::GrayDark);
 
             ui->themeColor->setCurrentIndex(2);
+
+            stt_ctx->theme = 2;
         }
         else if(theme.contains("grayLight"))
         {
@@ -3423,6 +2893,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::GrayLigth);
 
             ui->themeColor->setCurrentIndex(3);
+
+            stt_ctx->theme = 3;
         }
         else if(theme.contains("redDark"))
         {
@@ -3430,6 +2902,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::RedDark);
 
             ui->themeColor->setCurrentIndex(4);
+
+            stt_ctx->theme = 4;
         }
         else if(theme.contains("redLight"))
         {
@@ -3437,6 +2911,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::RedLight);
 
             ui->themeColor->setCurrentIndex(5);
+
+            stt_ctx->theme = 5;
         }
         else if(theme.contains("greenDark"))
         {
@@ -3444,6 +2920,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::GreenDark);
 
             ui->themeColor->setCurrentIndex(6);
+
+            stt_ctx->theme = 6;
         }
         else if(theme.contains("greenLight"))
         {
@@ -3451,6 +2929,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::GreenLight);
 
             ui->themeColor->setCurrentIndex(7);
+
+            stt_ctx->theme = 7;
         }
         else if(theme.contains("blueDark"))
         {
@@ -3459,6 +2939,9 @@ void MainWindow::settingsLoad()
 
 
             ui->themeColor->setCurrentIndex(8);
+
+
+            stt_ctx->theme = 8;
         }
         else if(theme.contains("blueLight"))
         {
@@ -3467,6 +2950,8 @@ void MainWindow::settingsLoad()
 
 
             ui->themeColor->setCurrentIndex(9);
+
+            stt_ctx->theme = 9;
         }
         else if(theme.contains("cyanDark"))
         {
@@ -3474,6 +2959,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::CyanDark);
 
             ui->themeColor->setCurrentIndex(10);
+
+            stt_ctx->theme = 10;
         }
         else if(theme.contains("cyanLight"))
         {
@@ -3481,6 +2968,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::CyanLight);
 
             ui->themeColor->setCurrentIndex(11);
+
+            stt_ctx->theme = 11;
         }
         else if(theme.contains("purpleDark"))
         {
@@ -3488,6 +2977,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::PurpleDark);
 
             ui->themeColor->setCurrentIndex(12);
+
+            stt_ctx->theme = 12;
         }
         else if(theme.contains("purpleLight"))
         {
@@ -3495,6 +2986,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::PurpleLight);
 
             ui->themeColor->setCurrentIndex(13);
+
+            stt_ctx->theme = 13;
         }
         else if(theme.contains("yellowDark"))
         {
@@ -3502,6 +2995,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::YellowDark);
 
             ui->themeColor->setCurrentIndex(14);
+
+            stt_ctx->theme = 14;
         }
         else if(theme.contains("yellowLight"))
         {
@@ -3509,6 +3004,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::YellowLight);
 
             ui->themeColor->setCurrentIndex(15);
+
+            stt_ctx->theme = 15;
         }
         else if(theme.contains("orangeDark"))
         {
@@ -3516,6 +3013,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::OrangeDark);
 
             ui->themeColor->setCurrentIndex(16);
+
+            stt_ctx->theme = 16;
         }
         else if(theme.contains("orangeLight"))
         {
@@ -3523,6 +3022,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::OrangeLight);
 
             ui->themeColor->setCurrentIndex(17);
+
+            stt_ctx->theme = 17;
         }
         else if(theme.contains("default"))
         {
@@ -3530,6 +3031,8 @@ void MainWindow::settingsLoad()
             configurer->setTheme(Themes::Default);
 
             ui->themeColor->setCurrentIndex(18);
+
+            stt_ctx->theme = 18;
         }
     }
     if(settFile.value("autoThemeUpdate").isNull())
@@ -3537,6 +3040,8 @@ void MainWindow::settingsLoad()
         settFile.setValue("autoThemeUpdate", "1");
 
         isAutoThemeUpdate = true;
+
+        stt_ctx->isInstallStartupThemes = true;
     }
     else
     {
@@ -3545,32 +3050,50 @@ void MainWindow::settingsLoad()
             isAutoThemeUpdate = true;
 
             ui->isAutoThemeUpdateCheck->setCheckState(Qt::Checked);
+
+            stt_ctx->isInstallStartupThemes = true;
         }
         else
         {
             isAutoThemeUpdate = false;
 
             ui->isAutoThemeUpdateCheck->setCheckState(Qt::Unchecked);
+
+            stt_ctx->isInstallStartupThemes = false;
         }
     }
     if(settFile.value("downloadDir").isNull())
     {
         settFile.setValue("downloadDir", QString::fromStdString(QDir("../downloads").absolutePath().toStdString()));
+
+        stt_ctx->downloadDir = QString::fromStdString(QDir("../downloads").absolutePath().toStdString());
     }
     else
     {
         ui->musicDownloadDir->setText(settFile.value("downloadDir").value<QString>());
+
+        stt_ctx->downloadDir = settFile.value("downloadDir").value<QString>();
     }
     if(settFile.value("netAPI").isNull())
     {
         settFile.setValue("netAPI", false);
+
+        stt_ctx->isNetAPI_Startup = false;
     }
     else
     {
         isStartupNetAPI = settFile.value("netAPI").value<bool>();
+
+        stt_ctx->isNetAPI_Startup = settFile.value("netAPI").value<bool>();
+    }
+
+    stt_ctx->musicsFolders.clear();
+
+    for (int i = 0; i < ui->musicsPathList->count(); i++) {
+        stt_ctx->musicsFolders.append(ui->musicsPathList->item(i)->text());
     }
 }
-void MainWindow::settingsSave_clicked()
+void MainWindow::settingsSave()
 {
     QSettings settFile("./config.ini", QSettings::IniFormat);
     if(ui->themeColor->currentIndex() == 0)
@@ -3641,6 +3164,234 @@ void MainWindow::settingsSave_clicked()
     settingsLoad();
 
     iconsUpdate();
+}
+void MainWindow::settingsSave_clicked()
+{
+    bool isSaveble = false;
+    QStringList prompts;
+
+    if(stt_ctx->theme != ui->themeColor->currentIndex())
+    {
+        isSaveble = true;
+
+        QString prompt("Tema Rengi: ");
+
+        if(stt_ctx->theme == 0)
+            prompt.append("white");
+        else if(stt_ctx->theme == 1)
+            prompt.append("black");
+        else if(stt_ctx->theme == 2)
+            prompt.append("grayDark");
+        else if(stt_ctx->theme == 3)
+            prompt.append("grayLight");
+        else if(stt_ctx->theme == 4)
+            prompt.append("redDark");
+        else if(stt_ctx->theme == 5)
+            prompt.append("redLight");
+        else if(stt_ctx->theme == 6)
+            prompt.append("greenDark");
+        else if(stt_ctx->theme == 7)
+            prompt.append("greenLight");
+        else if(stt_ctx->theme == 8)
+            prompt.append("blueDark");
+        else if(stt_ctx->theme == 9)
+            prompt.append("blueLight");
+        else if(stt_ctx->theme == 10)
+            prompt.append("cyanDark");
+        else if(stt_ctx->theme == 11)
+            prompt.append("cyanLight");
+        else if(stt_ctx->theme == 12)
+            prompt.append("purpleDark");
+        else if(stt_ctx->theme == 13)
+            prompt.append("purpleLight");
+        else if(stt_ctx->theme == 14)
+            prompt.append("yellowDark");
+        else if(stt_ctx->theme == 15)
+            prompt.append("yellowLight");
+        else if(stt_ctx->theme == 16)
+            prompt.append("orangeDark");
+        else if(stt_ctx->theme == 17)
+            prompt.append("orangeLight");
+        else if(stt_ctx->theme == 18)
+            prompt.append("default");
+
+        prompt.append(" -> ");
+
+        if(ui->themeColor->currentIndex() == 0)
+            prompt.append("white");
+        else if(ui->themeColor->currentIndex() == 1)
+            prompt.append("black");
+        else if(ui->themeColor->currentIndex() == 2)
+            prompt.append("grayDark");
+        else if(ui->themeColor->currentIndex() == 3)
+            prompt.append("grayLight");
+        else if(ui->themeColor->currentIndex() == 4)
+            prompt.append("redDark");
+        else if(ui->themeColor->currentIndex() == 5)
+            prompt.append("redLight");
+        else if(ui->themeColor->currentIndex() == 6)
+            prompt.append("greenDark");
+        else if(ui->themeColor->currentIndex() == 7)
+            prompt.append("greenLight");
+        else if(ui->themeColor->currentIndex() == 8)
+            prompt.append("blueDark");
+        else if(ui->themeColor->currentIndex() == 9)
+            prompt.append("blueLight");
+        else if(ui->themeColor->currentIndex() == 10)
+            prompt.append("cyanDark");
+        else if(ui->themeColor->currentIndex() == 11)
+            prompt.append("cyanLight");
+        else if(ui->themeColor->currentIndex() == 12)
+            prompt.append("purpleDark");
+        else if(ui->themeColor->currentIndex() == 13)
+            prompt.append("purpleLight");
+        else if(ui->themeColor->currentIndex() == 14)
+            prompt.append("yellowDark");
+        else if(ui->themeColor->currentIndex() == 15)
+            prompt.append("yellowLight");
+        else if(ui->themeColor->currentIndex() == 16)
+            prompt.append("orangeDark");
+        else if(ui->themeColor->currentIndex() == 17)
+            prompt.append("orangeLight");
+        else if(ui->themeColor->currentIndex() == 18)
+            prompt.append("default");
+
+        prompts.append(prompt);
+    }
+
+    QStringList temp;
+    for (int i = 0; i < ui->musicsPathList->count(); i++) {
+        temp.append(ui->musicsPathList->item(i)->text());
+    }
+
+    if(temp.count() == stt_ctx->musicsFolders.count())
+    {
+        for (int i = 0; i < stt_ctx->musicsFolders.count(); i++) {
+            if(!temp.at(i).contains(stt_ctx->musicsFolders.at(i)))
+            {
+                isSaveble = true;
+
+                QString prompt("Müzik Klasörleri: ");
+
+                for (auto ii : stt_ctx->musicsFolders) {
+                    prompt.append(ii);
+
+                    if(ii != stt_ctx->musicsFolders.back())
+                        prompt.append(", ");
+                }
+
+                prompt.append(" -> ");
+
+                for (int jj = 0; jj < ui->musicsPathList->count(); jj++) {
+                    prompt.append(ui->musicsPathList->item(jj)->text());
+
+                    if(jj != ui->musicsPathList->count() - 1)
+                        prompt.append(", ");
+                }
+
+                prompts.append(prompt);
+
+                break;
+            }
+        }
+    }
+    else
+    {
+        isSaveble = true;
+
+        QString prompt("Müzik Klasörleri: ");
+
+        for (auto ii : stt_ctx->musicsFolders) {
+            prompt.append(ii);
+
+            if(ii != stt_ctx->musicsFolders.back())
+                prompt.append(", ");
+        }
+
+        prompt.append(" -> ");
+
+        for (int jj = 0; jj < ui->musicsPathList->count(); jj++) {
+            prompt.append(ui->musicsPathList->item(jj)->text());
+
+            if(jj != ui->musicsPathList->count() - 1)
+                prompt.append(", ");
+        }
+
+        prompts.append(prompt);
+    }
+
+    if(stt_ctx->isInstallStartupThemes != (((int)ui->isAutoThemeUpdateCheck->checkState() == 2) ? true : false))
+    {
+        isSaveble = true;
+
+        prompts.append(
+            QString("Başlangıçta Temaları Güncelle: ")
+            .append(QString::number(stt_ctx->isInstallStartupThemes))
+            .append(" -> ")
+            .append(QString::number((((int)ui->isAutoThemeUpdateCheck->checkState() == 2) ? true : false)))
+        );
+    }
+
+    if(!stt_ctx->downloadDir.contains(ui->musicDownloadDir->text()))
+    {
+        isSaveble = true;
+
+        prompts.append(
+            QString("Müziklerin İndirilceği Klasör: ")
+                .append(stt_ctx->downloadDir)
+                .append(" -> ")
+                .append(ui->musicDownloadDir->text())
+            );
+    }
+
+    if(stt_ctx->isNetAPI_Startup != (((int)ui->isNetAPIOpening->checkState() == 2) ? true : false))
+    {
+        isSaveble = true;
+
+        prompts.append(
+            QString("NetAPI: ")
+                .append(QString::number(stt_ctx->isNetAPI_Startup))
+                .append(" -> ")
+                .append(QString::number((((int)ui->isNetAPIOpening->checkState() == 2) ? true : false)))
+            );
+    }
+
+    if(isSaveble)
+    {
+        QDialog d;
+        d.setWindowFlag(Qt::WindowType::SubWindow);
+        configurer->setIcon(&d, QString::fromUtf8(":/assets/icons/nota.svg"));
+        d.setWindowIconText("Ayarları Kayıt Etme");
+        QVBoxLayout boxLayout;
+
+        QLabel label("Yapılan değişiklikler;");
+        boxLayout.addWidget(&label);
+
+        QListWidget listWidget;
+        listWidget.setWordWrap(true);
+        for(auto i : prompts)
+        {
+            listWidget.addItem(i);
+        }
+        boxLayout.addWidget(&listWidget);
+
+        QPushButton ok("Kaydet");
+        connect(&ok, &QPushButton::clicked, this, [=, &d](){
+            settingsSave();
+
+            d.close();
+        });
+        boxLayout.addWidget(&ok);
+
+        QPushButton cancel("İptal");
+        connect(&cancel, &QPushButton::clicked, this, [&d](){
+            d.close();
+        });
+        boxLayout.addWidget(&cancel);
+
+        d.setLayout(&boxLayout);
+        d.exec();
+    }
 }
 
 void MainWindow::musicsPathAddingButton_clicked()
@@ -4133,7 +3884,7 @@ void MainWindow::musicZipper(QStringList list)
 
         zipperProc.start("powershell.exe", args);
 #endif
-        if(zipperProc.waitForFinished(3000))
+        if(zipperProc.waitForFinished())
         {
             QMessageBox(QMessageBox::Icon::Information, "Başarılı", "Oynatma listesi başarılı bir şekilde sıkıştırıldı.").exec();
         }
@@ -4197,7 +3948,7 @@ void MainWindow::musicUnzipper()
         unzipperProc.start("powershell.exe", args);
 #endif
 
-        if(unzipperProc.waitForFinished(3000))
+        if(unzipperProc.waitForFinished())
         {
             QString output = QString::fromUtf8(unzipperProc.readAllStandardOutput());
 #ifndef WIN32
@@ -4264,7 +4015,7 @@ void MainWindow::musicUnzipper()
 
 #endif
 
-            if(unzipperProc.waitForFinished(3000))
+            if(unzipperProc.waitForFinished())
             {
                 QMessageBox(QMessageBox::Icon::Information, "Başarılı", "Oynatma listesi başarılı bir şekilde çözüldü.").exec();
             }

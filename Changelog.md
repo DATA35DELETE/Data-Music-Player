@@ -1,3 +1,10 @@
+# Data Music Player 1.3.4v : Bugfix & Stability Update
+
+### 🐛 Düzeltilenler & İyileştirilenler
+- **Genel Hata Düzeltmeleri:** Uygulama genelindeki kararlılığı ve çalışma akışını etkileyen çeşitli hatalar giderildi.
+
+---
+
 # Data Music Player 1.3.3v : UI Polish & Stability Update
 
 ### 🐛 Düzeltilenler & İyileştirilenler

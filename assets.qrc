@@ -21,5 +21,6 @@
         <file>assets/icons/unheart.svg</file>
         <file>assets/icons/upload.svg</file>
         <file>assets/icons/album.svg</file>
+        <file>assets/icons/musicLyric.svg</file>
     </qresource>
 </RCC>
