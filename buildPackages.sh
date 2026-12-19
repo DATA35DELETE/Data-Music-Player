@@ -183,7 +183,10 @@ if [ "${TAGLIB_MAJOR:-0}" -lt 2 ] 2>/dev/null; then
         -DCMAKE_INSTALL_PREFIX="${TAGLIB_PREFIX}"
     cmake --build "${WORK_DIR}/taglib-build" --parallel "${JOBS}"
     cmake --install "${WORK_DIR}/taglib-build"
-    EXTRA_CMAKE_ARGS+=("-DCMAKE_PREFIX_PATH=${TAGLIB_PREFIX}")
+    cat > "${WORK_DIR}/find_zlib.cmake" << 'EOF'
+find_package(ZLIB QUIET)
+EOF
+    EXTRA_CMAKE_ARGS+=("-DCMAKE_PREFIX_PATH=${TAGLIB_PREFIX}" "-DCMAKE_PROJECT_INCLUDE=${WORK_DIR}/find_zlib.cmake")
 fi
 
 log "Uygulama Release modunda derleniyor (v${APP_VERSION})..."
