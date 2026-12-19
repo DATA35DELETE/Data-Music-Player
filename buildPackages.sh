@@ -117,14 +117,14 @@ ensure_build_and_pkg_tools() {
         $sudo_cmd apt-get install -y \
             build-essential cmake ninja-build git pkg-config binutils \
             qt6-base-dev qt6-multimedia-dev qt6-svg-dev \
-            "$taglib_pkg" libx11-dev \
+            "$taglib_pkg" zlib1g-dev libutfcpp-dev libx11-dev \
             dpkg-dev rpm zstd curl file
     elif command -v dnf >/dev/null 2>&1; then
         log "DNF derleme ve paketleme bağımlılıkları kuruluyor..."
         $sudo_cmd dnf install -y \
             gcc-c++ cmake ninja-build git pkgconf-pkg-config binutils \
             qt6-qtbase-devel qt6-qtmultimedia-devel qt6-qtsvg-devel \
-            taglib-devel libX11-devel \
+            taglib-devel zlib-devel utf8cpp-devel libX11-devel \
             rpm-build zstd curl file
     elif command -v pacman >/dev/null 2>&1; then
         log "Pacman derleme ve paketleme bağımlılıkları kuruluyor..."
@@ -158,17 +158,41 @@ fi
 
 # Uygulamayı Release modunda derle
 BUILD_DIR="${WORK_DIR}/build"
-log "Uygulama Release modunda derleniyor (v${APP_VERSION})..."
 CMAKE_GEN=()
 if command -v ninja >/dev/null 2>&1; then
     CMAKE_GEN=(-G Ninja)
 fi
+JOBS="$(nproc 2>/dev/null || echo 4)"
 
+# Sistemdeki TagLib < 2.0 ise TagLib 2.0.2'yi statik olarak derle
+EXTRA_CMAKE_ARGS=()
+TAGLIB_VER="$(pkg-config --modversion taglib 2>/dev/null || echo "0")"
+TAGLIB_MAJOR="${TAGLIB_VER%%.*}"
+if [ "${TAGLIB_MAJOR:-0}" -lt 2 ] 2>/dev/null; then
+    TAGLIB_PREFIX="${WORK_DIR}/taglib2"
+    TAGLIB_TAR="${WORK_DIR}/taglib-2.0.2.tar.gz"
+    TAGLIB_SRC="${WORK_DIR}/taglib-2.0.2"
+    log "Sistem TagLib sürümü (${TAGLIB_VER}) < 2.0; TagLib 2.0.2 statik olarak derleniyor..."
+    curl -fL --retry 3 -o "${TAGLIB_TAR}" "https://github.com/taglib/taglib/releases/download/v2.0.2/taglib-2.0.2.tar.gz"
+    tar -xzf "${TAGLIB_TAR}" -C "${WORK_DIR}"
+    cmake -S "${TAGLIB_SRC}" -B "${WORK_DIR}/taglib-build" "${CMAKE_GEN[@]}" \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DBUILD_SHARED_LIBS=OFF \
+        -DBUILD_TESTING=OFF \
+        -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+        -DCMAKE_INSTALL_PREFIX="${TAGLIB_PREFIX}"
+    cmake --build "${WORK_DIR}/taglib-build" --parallel "${JOBS}"
+    cmake --install "${WORK_DIR}/taglib-build"
+    EXTRA_CMAKE_ARGS+=("-DCMAKE_PREFIX_PATH=${TAGLIB_PREFIX}")
+fi
+
+log "Uygulama Release modunda derleniyor (v${APP_VERSION})..."
 cmake -S "${SRC_DIR}" -B "${BUILD_DIR}" "${CMAKE_GEN[@]}" \
+    "${EXTRA_CMAKE_ARGS[@]}" \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_RPATH='$ORIGIN/lib' \
     -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
-cmake --build "${BUILD_DIR}" --config Release --parallel "$(nproc 2>/dev/null || echo 4)"
+cmake --build "${BUILD_DIR}" --config Release --parallel "${JOBS}"
 
 BUILT_BIN="${BUILD_DIR}/${BIN_NAME}"
 if [ ! -f "${BUILT_BIN}" ]; then
@@ -214,7 +238,7 @@ populate_usr_tree() {
         cp -L "${taglib_so}" "${root}/usr/lib/${BIN_NAME}/lib/$(basename "${taglib_so}")"
         chmod 755 "${root}/usr/lib/${BIN_NAME}/lib/$(basename "${taglib_so}")"
     else
-        warn "TagLib paylaşımlı kütüphanesi (libtag.so.*) otomatik tespit edilemedi."
+        log "TagLib statik olarak bağlandı (harici libtag.so gerekmiyor)."
     fi
 
     # Kullanıcı başına yazılabilir çalışma dizini sarmalayıcısı
