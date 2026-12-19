@@ -4073,9 +4073,9 @@ void MainWindow::netAPI_readyRead()
             QByteArray *msg;
 
             if(!isPlaylists)
-                msg = new QByteArray(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3").remove(".opus").remove(".m4a").remove(".wav").remove(".webm").remove(".flac").toStdString());
+                msg = new QByteArray(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3").remove(".opus").remove(".m4a").remove(".wav").remove(".webm").remove(".flac").toUtf8());
             else
-                msg = new QByteArray(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".mp3").remove(".opus").remove(".m4a").remove(".wav").remove(".webm").remove(".flac").toStdString());
+                msg = new QByteArray(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".mp3").remove(".opus").remove(".m4a").remove(".wav").remove(".webm").remove(".flac").toUtf8());
 
             int size = msg->size();
 
