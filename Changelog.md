@@ -1,3 +1,10 @@
+# Data Music Player 1.3.5v : Shared Library Resolution & Stability Update
+
+### 🐛 Düzeltilenler & İyileştirilenler
+- **Kütüphane Bulamama Sorunları:** Uygulamanın çalışma zamanında ihtiyaç duyduğu dinamik/paylaşımlı kütüphaneleri bulamamasından kaynaklanan açılış ve yükleme hataları giderildi.
+
+---
+
 # Data Music Player 1.3.4v : Bugfix & Stability Update
 
 ### 🐛 Düzeltilenler & İyileştirilenler
