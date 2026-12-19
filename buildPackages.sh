@@ -5,7 +5,26 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_NAME="data-music-player"
 BIN_NAME="dataMusicPlayer"
 DISPLAY_NAME="Data Music Player"
-APP_VERSION="${1:-${APP_VERSION:-1.3.4}}"
+APP_VERSION="1.3.5"
+ONLY_TARGET=""
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --only)
+            shift
+            ONLY_TARGET="${1:-}"
+            [ -n "$ONLY_TARGET" ] || err "--only için tür belirtin: deb, rpm, arch, appimage"
+            ;;
+        --only=*)
+            ONLY_TARGET="${1#--only=}"
+            ;;
+        *)
+            APP_VERSION="$1"
+            ;;
+    esac
+    shift
+done
+
 PACKAGES_DIR="${SCRIPT_DIR}/packages"
 WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/dmp-pkg-XXXXXX")"
 CACHE_DIR="${HOME}/.cache/data-music-player-pkg"
@@ -60,7 +79,15 @@ fi
 # Gerekli derleme ve paketleme araçlarını kur (eksikse)
 ensure_build_and_pkg_tools() {
     local need_install=0
-    for cmd in cmake ninja g++ git pkg-config dpkg-deb rpmbuild zstd curl; do
+    local required_cmds=(cmake ninja g++ git pkg-config zstd curl)
+    if command -v apt-get >/dev/null 2>&1; then
+        [ "$ONLY_TARGET" = "" ] || [ "$ONLY_TARGET" = "deb" ] && required_cmds+=(dpkg-deb)
+        [ "$ONLY_TARGET" = "" ] || [ "$ONLY_TARGET" = "rpm" ] && required_cmds+=(rpmbuild)
+    elif command -v dnf >/dev/null 2>&1; then
+        [ "$ONLY_TARGET" = "" ] || [ "$ONLY_TARGET" = "rpm" ] && required_cmds+=(rpmbuild)
+    fi
+
+    for cmd in "${required_cmds[@]}"; do
         if ! command -v "$cmd" >/dev/null 2>&1; then
             need_install=1
             break
@@ -91,21 +118,21 @@ ensure_build_and_pkg_tools() {
             build-essential cmake ninja-build git pkg-config binutils \
             qt6-base-dev qt6-multimedia-dev qt6-svg-dev \
             "$taglib_pkg" libx11-dev \
-            dpkg-dev rpm zstd curl
+            dpkg-dev rpm zstd curl file
     elif command -v dnf >/dev/null 2>&1; then
         log "DNF derleme ve paketleme bağımlılıkları kuruluyor..."
         $sudo_cmd dnf install -y \
             gcc-c++ cmake ninja-build git pkgconf-pkg-config binutils \
             qt6-qtbase-devel qt6-qtmultimedia-devel qt6-qtsvg-devel \
             taglib-devel libX11-devel \
-            rpm-build zstd curl
+            rpm-build zstd curl file
     elif command -v pacman >/dev/null 2>&1; then
         log "Pacman derleme ve paketleme bağımlılıkları kuruluyor..."
-        $sudo_cmd pacman -Sy --needed --noconfirm \
+        $sudo_cmd pacman -Syu --needed --noconfirm \
             base-devel cmake ninja git pkgconf binutils \
             qt6-base qt6-multimedia qt6-svg \
             taglib libx11 \
-            zstd curl
+            zstd curl file
     fi
 }
 
@@ -470,10 +497,19 @@ EOF
     log "Hazır: ${out_appimage}"
 }
 
-build_deb
-build_rpm
-build_arch_pkg
-build_appimage
+case "$ONLY_TARGET" in
+    "")
+        build_deb
+        build_rpm
+        build_arch_pkg
+        build_appimage
+        ;;
+    deb)      build_deb ;;
+    rpm)      build_rpm ;;
+    arch)     build_arch_pkg ;;
+    appimage) build_appimage ;;
+    *)        err "Geçersiz --only değeri: $ONLY_TARGET (deb, rpm, arch, appimage)" ;;
+esac
 
 log "Tüm paketleme işlemleri tamamlandı! Çıktılar:"
 ls -lh "${PACKAGES_DIR}"
