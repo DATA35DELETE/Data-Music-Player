@@ -22,5 +22,6 @@
         <file>assets/icons/upload.svg</file>
         <file>assets/icons/album.svg</file>
         <file>assets/icons/musicLyric.svg</file>
+        <file>assets/icons/artist.svg</file>
     </qresource>
 </RCC>

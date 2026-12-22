@@ -55,7 +55,7 @@
 
 #include <cstdio>
 
-#define VERSION "1.3.5v"
+#define VERSION "1.4v"
 
 #ifdef WIN32
 
@@ -91,6 +91,7 @@ class MainWindow : public QMainWindow
 
 public:
     QNetworkAccessManager *mngr;
+    QNetworkAccessManager *spotifyToYoutubeMngr;
     QUdpSocket *netAPI;
 
     explicit MainWindow(QWidget *parent = nullptr);
@@ -101,6 +102,7 @@ public:
     void musicsRead();
     void playlistsRead();
     void albumsRead();
+    void artistRead();
     void readPlaylist(QString);
     void allMusicRead();
 
@@ -113,6 +115,7 @@ public:
     void settingsSave();
 
     void medyaIndirme(QString);
+    QString spotifyUrlToYoutube(QString);
 
     bool ffmpegControl();
     bool ytDlpControl();
@@ -161,7 +164,6 @@ public slots:
 
 private:
     MprisPlayer *mpris;
-    QPropertyAnimation *m_anim1;
 
     settings_ctx *stt_ctx;
 };

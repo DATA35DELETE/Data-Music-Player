@@ -36,6 +36,7 @@ MainWindow::MainWindow(QWidget *parent)
     ui->setupUi(this);
 
     this->setWindowTitle("Data Music Player - " VERSION);
+    ui->menubar->setVisible(false);
 
     //ui->musicCard->setVisible(false);
     //ui->menus->setVisible(false);
@@ -111,6 +112,7 @@ MainWindow::MainWindow(QWidget *parent)
     QDir().mkdir("../thumbnails");
     QDir().mkdir("../playlists");
     QDir().mkdir("../albums");
+    QDir().mkdir("../artists");
     QDir().mkdir("../thumbnailsPlaylists");
     QDir().mkdir("../ffmpeg");
     QDir().mkdir("../yt-dlp");
@@ -765,6 +767,17 @@ void MainWindow::connectors()
                 albumsRead();
             });
 
+    connect(ui->actionSanat_lar, &QAction::triggered, this,
+            [=](){
+                isPlaylists = true;
+                player->pause();
+                iMusic = 0;
+
+                ui->pages->setCurrentWidget(ui->artistsPage);
+
+                artistRead();
+            });
+
     /* Menubar Tema */
 
     connect(ui->homeButton, &QPushButton::clicked, this,
@@ -794,6 +807,16 @@ void MainWindow::connectors()
                 ui->pages->setCurrentWidget(ui->albumsPage);
 
                 albumsRead();
+            });
+    connect(ui->artistButton, &QPushButton::clicked, this,
+            [=](){
+                isPlaylists = true;
+                player->pause();
+                iMusic = 0;
+
+                ui->pages->setCurrentWidget(ui->artistsPage);
+
+                artistRead();
             });
     connect(ui->playlistButton, &QPushButton::clicked, this,
     [=](){
@@ -1055,6 +1078,27 @@ void MainWindow::connectors()
                 ui->playlistIcon->setPixmap(ui->albumsList->itemWidget(i)->findChild<QLabel*>("iconLabel")->pixmap());
                 ui->playlistName->setText(ui->albumsList->itemWidget(i)->findChild<QLabel*>("nameLabel")->text());
                 ui->playlistMusicCount->setText(QString::number(playlistsMusics.count()).append(" Müzik"));
+
+                ui->pages->setCurrentWidget(ui->playlistsPage);
+            });
+    connect(ui->artistList, &QListWidget::itemDoubleClicked, this,
+            [=](QListWidgetItem* i){
+
+                if(i == nullptr)
+                    return;
+
+                isPlaylists = true;
+                player->pause();
+                iMusic = 0;
+
+                readPlaylist(QString(ui->artistList->itemWidget(i)->toolTip()).prepend("../artists/"));
+
+                allMusicRead();
+
+                ui->playlistIcon->setPixmap(ui->artistList->itemWidget(i)->findChild<QLabel*>("iconLabel")->pixmap());
+                ui->playlistName->setText(ui->artistList->itemWidget(i)->findChild<QLabel*>("nameLabel")->text());
+                ui->playlistMusicCount->setText(QString::number(playlistsMusics.count()).append(" Müzik"));
+
 
                 ui->pages->setCurrentWidget(ui->playlistsPage);
             });
@@ -1379,6 +1423,13 @@ void MainWindow::musicsRead()
         QFile::remove(i.prepend("../albums/"));
     }
 
+    QDir removerDir1("../artists");
+    removerDir1.setFilter(QDir::Filter::Files);
+
+    for (auto i : removerDir1.entryList()) {
+        QFile::remove(i.prepend("../artists/"));
+    }
+
     for (auto i : musics) {
         TagLib::FileRef f(TAGLIB_FILENAME(i));
 
@@ -1402,6 +1453,88 @@ void MainWindow::musicsRead()
                     }
                 }
                 albumFile.close();
+            }
+
+            QString artists = QString(f.tag()->artist().toCString(true));
+            if(!artists.isEmpty())
+            {
+
+                if(artists.contains(" ,"))
+                {
+                    for (auto iii : artists.split(" ,")) {
+                        QFile artistsFile(iii.prepend("../artists/").append(".txt"));
+                        if(artistsFile.open(QFile::OpenModeFlag::Append))
+                        {
+                            QTextStream stream(&artistsFile);
+
+                            if(artistsFile.size() == 0)
+                            {
+                                stream << i;
+                            }
+                            else
+                            {
+                                stream << "\n" << i;
+                            }
+                        }
+                        artistsFile.close();
+                    }
+                }
+                else if(artists.contains(", "))
+                {
+                    for (auto iii : artists.split(", ")) {
+                        QFile artistsFile(iii.prepend("../artists/").append(".txt"));
+                        if(artistsFile.open(QFile::OpenModeFlag::Append))
+                        {
+                            QTextStream stream(&artistsFile);
+
+                            if(artistsFile.size() == 0)
+                            {
+                                stream << i;
+                            }
+                            else
+                            {
+                                stream << "\n" << i;
+                            }
+                        }
+                        artistsFile.close();
+                    }
+                }
+                else
+                {
+                    QFile artistsFile(artists.prepend("../artists/").append(".txt"));
+                    if(artistsFile.open(QFile::OpenModeFlag::Append))
+                    {
+                        QTextStream stream(&artistsFile);
+
+                        if(artistsFile.size() == 0)
+                        {
+                            stream << i;
+                        }
+                        else
+                        {
+                            stream << "\n" << i;
+                        }
+                    }
+                    artistsFile.close();
+                }
+            }
+            else
+            {
+                QFile artistsFile("../artists/Belirtilmemiş.txt");
+                if(artistsFile.open(QFile::OpenModeFlag::Append))
+                {
+                    QTextStream stream(&artistsFile);
+
+                    if(artistsFile.size() == 0)
+                    {
+                        stream << i;
+                    }
+                    else
+                    {
+                        stream << "\n" << i;
+                    }
+                }
+                artistsFile.close();
             }
 
             //qDebug() << "Albüm Adı: " << album.to8Bit(true) << "\n";
@@ -1654,10 +1787,46 @@ void MainWindow::albumsRead()
         ui->albumsList->setItemWidget(item, anaWidget);
     }
 }
+void MainWindow::artistRead()
+{
+    ui->artistList->clear();
+
+    QDir artistDir("../artists");
+    artistDir.setFilter(QDir::Filter::Files);
+    artistDir.setSorting(QDir::SortFlag::Time);
+
+    for (auto i : artistDir.entryList()) {
+        QListWidgetItem *item = new QListWidgetItem(ui->artistList);
+
+        QWidget *anaWidget = new QWidget(this);
+        anaWidget->setToolTip(i);
+        QHBoxLayout *anaLayout = new QHBoxLayout(anaWidget);
+        anaWidget->setLayout(anaLayout);
+
+        QLabel *iconLabel = new QLabel;
+        iconLabel->setObjectName("iconLabel");
+        iconLabel->setScaledContents(true);
+        iconLabel->setMaximumSize(QSize(40, 40));
+        iconLabel->setMinimumSize(QSize(40, 40));
+        configurer->setIcon(iconLabel, QString::fromUtf8(":/assets/icons/artist.svg"));
+
+        anaLayout->addWidget(iconLabel);
+
+        QLabel *nameLabel = new QLabel;
+        nameLabel->setObjectName("nameLabel");
+        nameLabel->setText(QString(i).remove(".txt"));
+        nameLabel->setWordWrap(true);
+        anaLayout->addWidget(nameLabel);
+
+        item->setSizeHint(anaWidget->sizeHint());
+
+        ui->artistList->setItemWidget(item, anaWidget);
+    }
+}
 
 void MainWindow::readPlaylist(QString playlistPath)
 {
-    if(playlistPath.contains("/albums/"))
+    if(playlistPath.contains("/albums/") || playlistPath.contains("/artists/") )
         ui->playlistReloader->setVisible(false);
     else
         ui->playlistReloader->setVisible(true);
@@ -1889,9 +2058,9 @@ void MainWindow::allMusicRead()
 
         QLabel *nameLabel = new QLabel;
         if(!isPlaylists)
-            nameLabel->setText(QFileInfo(musics.at(i)).fileName().remove(".mp3").remove(".opus").remove(".m4a").remove(".webm").remove(".flac").remove(".wav"));
+            nameLabel->setText(QFileInfo(musics.at(i)).fileName().remove(".mp3").remove(".opus").remove(".m4a").remove(".webm").remove(".flac").remove(".wav").remove(".mka"));
         else
-            nameLabel->setText(QFileInfo(playlistsMusics.at(i)).fileName().remove(".mp3").remove(".opus").remove(".m4a").remove(".webm").remove(".flac").remove(".wav"));
+            nameLabel->setText(QFileInfo(playlistsMusics.at(i)).fileName().remove(".mp3").remove(".opus").remove(".m4a").remove(".webm").remove(".flac").remove(".wav").remove(".mka"));
         nameLabel->setWordWrap(true);
         anaLayout->addWidget(nameLabel);
 
@@ -3645,12 +3814,52 @@ void MainWindow::ytDlpUpdate_clicked()
 
 void MainWindow::medyaIndirme(QString url)
 {
+    ui->log->append("[Sistem]: Çalışıyor...\n\n");
+
+    ui->log->append("[Sistem]: Platform tanınıyor...");
+
     if(url.contains("spotify.com"))
     {
-        QMessageBox::information(this, "Uyarı!", "Spotify modülünü yükleyin.");
+        ui->log->append("Spotify\n\n");
+
+        ui->log->append("[Sistem]: Oynatma listesi kontrolu yapılıyor...");
+
+        if(!ui->downloadIsPlaylist->isChecked())
+        {
+            if(url.contains("/playlist/") || url.contains("/albums/"))
+            {
+                QMessageBox(QMessageBox::Icon::Critical, "Müzik Tek Değil!", "Yazdığınız Url'de oynatma listesi tespit edildi. Oynatma listesi indirmek istiyorsanız lütfen \"Oynatma Listesi\" kutusunu işaretliyip tekrar deneyiniz.").exec();
+
+                ui->log->append("FAILED\n\n");
+
+                return;
+            }
+        }
+        else
+        {
+            QMessageBox(QMessageBox::Icon::Critical, "Uygun eklenti yüklü değil!", "Spotify üzerinden oynatma listesi indirmek için lütfen uygun eklentiyi indiriniz.").exec();
+
+            ui->log->append("FAILED\n\n");
+
+            return;
+        }
+
+        ui->log->append("[SpotifyMetadataExtracter]: Youtube üzerinden bulunuyor(DİREKT OLARAK SPOTIFY ÜZERİNDEN İNDİRME YASAKTIR)...");
+
+        QString urlYoutube = spotifyUrlToYoutube(url);
+
+        ui->log->append(QString("%1\n\n").arg(urlYoutube));
+
+        ui->log->append("[SpotifyMetadataExtracter]: Tamamlanıyor...OK\n\n");
+
+        medyaIndirme(urlYoutube);
     }
     else
     {
+        ui->log->append("Youtube/Soundcloud\n\n");
+
+        ui->log->append("[Sistem]: Oynatma listesi kontrolu yapılıyor...");
+
         if(!ui->downloadIsPlaylist->isChecked())
         {
             if(url.contains("www.youtube.com"))
@@ -3658,6 +3867,8 @@ void MainWindow::medyaIndirme(QString url)
                 if(url.contains("&list="))
                 {
                     QMessageBox(QMessageBox::Icon::Critical, "Müzik Tek Değil!", "Yazdığınız Url'de oynatma listesi tespit edildi. Oynatma listesi indirmek istiyorsanız lütfen \"Oynatma Listesi\" kutusunu işaretliyip tekrar deneyiniz.").exec();
+
+                    ui->log->append("FAILED\n\n");
 
                     return;
                 }
@@ -3668,12 +3879,14 @@ void MainWindow::medyaIndirme(QString url)
                 {
                     QMessageBox(QMessageBox::Icon::Critical, "Müzik Tek Değil!", "Yazdığınız Url'de oynatma listesi tespit edildi. Oynatma listesi indirmek istiyorsanız lütfen \"Oynatma Listesi\" kutusunu işaretliyip tekrar deneyiniz.").exec();
 
+                    ui->log->append("FAILED\n\n");
+
                     return;
                 }
             }
         }
 
-        ui->log->append("[Download]: Müzik indiriliyor...\n\n");
+        ui->log->append("[Download]: Müzik indiriliyor...\n");
 
         QProcess *ytDlpIndirme = new QProcess(this);
 
@@ -3686,13 +3899,14 @@ void MainWindow::medyaIndirme(QString url)
 #endif
 
         connect(ytDlpIndirme, &QProcess::finished, this,
-                [=](int, QProcess::ExitStatus)
+                [=](int, QProcess::ExitStatus status)
                 {
                     isPlaylists = false;
                     player->pause();
                     iMusic = 0;
 
-                    ui->log->append("\n\n[Download]: Müzik İndirildi");
+                    if(status == QProcess::ExitStatus::NormalExit)
+                    ui->log->append("[Download]: Müzik İndirildi\n");
 
                     musicsRead();
                     allMusicRead();
@@ -3790,6 +4004,76 @@ void MainWindow::medyaIndirme(QString url)
 
 #endif
     }
+}
+QString MainWindow::spotifyUrlToYoutube(QString url)
+{
+    ui->log->append("[SpotfiyMetadataExtracter]: Web sayfası indiriliyor...");
+
+    spotifyToYoutubeMngr = new QNetworkAccessManager(this);
+    QNetworkReply *nr = spotifyToYoutubeMngr->get(QNetworkRequest(QUrl(url)));
+
+    QEventLoop loop;
+    QObject::connect(nr, &QNetworkReply::finished, &loop, &QEventLoop::quit);
+    loop.exec();
+
+    QString context = QString::fromUtf8(nr->readAll());
+
+    if(!context.isEmpty())
+        ui->log->append("OK\n\n");
+    else
+    {
+        ui->log->append("FAILED\n\n");
+
+        return QString();
+    }
+
+    ui->log->append("[SpotfiyMetadataExtracter]: Müziğin ismi ve sanatçısı alınıyor...");
+
+    qint64 contextBeginI = context.indexOf("<title>") + 7;
+    qint64 contextEndI = context.indexOf(" | Spotify</title>");
+
+    QString musicName;
+
+    for (int i = contextBeginI; i < contextEndI; ++i) {
+        musicName.append(context.at(i));
+    }
+
+    musicName.remove(" song and lyrics by");
+
+    ui->log->append("OK\n\n");
+
+    ui->log->append("[SpotfiyMetadataExtracter]: Müziğin Youtube üzerinden aranıyor...");
+
+    QProcess searchProc;
+
+    QStringList args;
+
+    args << QString("ytsearch1:%1").arg(musicName)
+         << "--flat-playlist"
+         << "--no-warnings"
+         << "--print"
+         << "%(webpage_url)s";
+
+#ifndef WIN32
+    searchProc.start("../yt-dlp/yt-dlp_linux", args);
+#else
+    searchProc.start("..\\yt-dlp\\yt-dlp.exe", args);
+#endif
+
+    if(searchProc.waitForFinished())
+    {
+        ui->log->append("OK\n\n");
+
+        return searchProc.readAll();
+    }
+    else
+    {
+        ui->log->append("FAILED\n\n");
+
+        return QString();
+    }
+
+    return QString();
 }
 
 void MainWindow::musicDownloadControl()
