@@ -46,6 +46,7 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         playlistadd.h playlistadd.cpp playlistadd.ui
         about.h about.cpp about.ui
         ${APP_ICON_RESOURCE}
+        musicmetadataextractor.h musicmetadataextractor.cpp
     )
 # Define target properties for Android with Qt 6 as:
 #    set_property(TARGET dataMusicPlayer APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
