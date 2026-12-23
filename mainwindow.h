@@ -28,6 +28,8 @@
 #include <QCheckBox>
 #include <QUdpSocket>
 #include <QScroller>
+#include <QNetworkInterface>
+#include <QHostAddress>
 
 #include <qhotkey.h>
 
@@ -144,6 +146,8 @@ public slots:
     void ffmpegDownload_clicked();
 
     void netAPI_readyRead();
+
+    QString getIP();
 
     //void ayarlariKaydet_clicked();
 
