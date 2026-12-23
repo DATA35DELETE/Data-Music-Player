@@ -31,27 +31,12 @@
 
 #include <qhotkey.h>
 
-#include <mpegfile.h>
-#include <id3v2tag.h>
-#include <attachedpictureframe.h>
-#include <opusfile.h>
-#include <xiphcomment.h>
-#include <flacpicture.h>
-#include <mp4file.h>
-#include <mp4tag.h>
-#include <mp4coverart.h>
-#include <flacfile.h>
-#include <fileref.h>
-#include <tag.h>
-#include <tpropertymap.h>
-#include <wavfile.h>
-#include <unsynchronizedlyricsframe.h>
-
 #include "musiccard.h"
 #include "musicremove.h"
 #include "playlistadd.h"
 #include "about.h"
 #include "mprisplayer.h"
+#include "musicmetadataextractor.h"
 
 #include <cstdio>
 

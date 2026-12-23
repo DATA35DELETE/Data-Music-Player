@@ -7,6 +7,9 @@
 #include <QFileInfo>
 #include <QImage>
 #include <QPixmap>
+#include <QImageReader>
+#include <QPainter>
+#include <QPainterPath>
 
 #include <mpegfile.h>
 #include <id3v2tag.h>

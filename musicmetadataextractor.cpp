@@ -28,7 +28,7 @@ QString musicMetadataExtractor::getName()
 
 QString musicMetadataExtractor::getAlbum()
 {
-    TagLib::FileRef f(TAGLIB_FILENAME(i));
+    TagLib::FileRef f(TAGLIB_FILENAME(path));
 
     if (!f.isNull() && f.tag()) {
         QString album = QString(f.tag()->album().toCString(true));
@@ -49,12 +49,12 @@ QString musicMetadataExtractor::getAlbum()
 QStringList musicMetadataExtractor::getArtists(){
     QStringList artistsList;
 
-    TagLib::FileRef f(TAGLIB_FILENAME(i));
+    TagLib::FileRef f(TAGLIB_FILENAME(path));
 
     if (!f.isNull() && f.tag()) {
         QString artists = QString(f.tag()->artist().toCString(true));
 
-        if(!album.isEmpty())
+        if(!artists.isEmpty())
         {
             if(artists.contains(" ,"))
             {
@@ -122,25 +122,9 @@ QPixmap musicMetadataExtractor::getIcon()
             }
             thumbnailsFotoFile.close();
 
-            QImageReader rd("../tempImage2");
-            rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-            rd.setScaledSize(QSize(200,200));
+            QPixmap rd("../tempImage2");
 
-            QImage imageRead = rd.read();
-
-            QPixmap yuvarlak(imageRead.size());
-            yuvarlak.fill(Qt::transparent);
-
-            QPainter cizici(&yuvarlak);
-            cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-            QPainterPath ciziciPath;
-            ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-            cizici.setClipPath(ciziciPath);
-            cizici.drawPixmap(0,0, QPixmap::fromImage(imageRead));
-
-            return yuvarlak;
+            return rd;
         }
     }
     else if(path.endsWith(".opus"))
@@ -164,25 +148,9 @@ QPixmap musicMetadataExtractor::getIcon()
                 }
                 thumbnailsFotoFile.close();
 
-                QImageReader rd("../tempImage2");
-                rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-                rd.setScaledSize(QSize(200,200));
+                QPixmap rd("../tempImage2");
 
-                QImage readBoku = rd.read();
-
-                QPixmap yuvarlak(readBoku.size());
-                yuvarlak.fill(Qt::transparent);
-
-                QPainter cizici(&yuvarlak);
-                cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-                QPainterPath ciziciPath;
-                ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-                cizici.setClipPath(ciziciPath);
-                cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-                return yuvarlak;
+                return rd;
             }
             else
             {
@@ -216,25 +184,9 @@ QPixmap musicMetadataExtractor::getIcon()
                     }
                     thumbnailsFotoFile.close();
 
-                    QImageReader rd("../tempImage2");
-                    rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-                    rd.setScaledSize(QSize(200,200));
+                    QPixmap rd("../tempImage2");
 
-                    QImage readBoku = rd.read();
-
-                    QPixmap yuvarlak(readBoku.size());
-                    yuvarlak.fill(Qt::transparent);
-
-                    QPainter cizici(&yuvarlak);
-                    cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-                    QPainterPath ciziciPath;
-                    ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-                    cizici.setClipPath(ciziciPath);
-                    cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-                    return yuvarlak;
+                    return rd;
                 }
                 else
                 {
@@ -276,25 +228,38 @@ QPixmap musicMetadataExtractor::getIcon()
             }
             thumbnailsFotoFile.close();
 
-            QImageReader rd("../tempImage2");
-            rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-            rd.setScaledSize(QSize(200,200));
+            QPixmap rd("../tempImage2");
 
-            QImage readBoku = rd.read();
+            return rd;
+        }
+    }
+    else if(path.endsWith(".mka"))
+    {
+        TagLib::FileRef f(TAGLIB_FILENAME(path));
 
-            QPixmap yuvarlak(readBoku.size());
-            yuvarlak.fill(Qt::transparent);
+        // Matroska (.mka/.mkv) ve diğer formatlardaki gömülü resimleri "PICTURE" anahtarıyla çek
+        const auto pictures = f.file()->complexProperties("PICTURE");
+        if (!pictures.isEmpty()) {
+            // İlk resmi al (genellikle front cover)
+            const TagLib::VariantMap &picMap = pictures.front();
+            if (picMap.contains("data")) {
+                const TagLib::ByteVector imgData = picMap["data"].toByteVector();
 
-            QPainter cizici(&yuvarlak);
-            cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+                QFile thumbnailsFotoFile("../tempImage2");
+                if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
+                {
+                    thumbnailsFotoFile.write(imgData.data(), imgData.size());
+                }
+                thumbnailsFotoFile.close();
 
-            QPainterPath ciziciPath;
-            ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
+                QPixmap rd("../tempImage2");
 
-            cizici.setClipPath(ciziciPath);
-            cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-            return yuvarlak;
+                return rd;
+            }
+        }
+        else
+        {
+            return QPixmap();
         }
     }
     else

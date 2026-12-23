@@ -474,6 +474,9 @@ void MainWindow::connectors()
 
                 playlistsRead();
             });
+    connect(ui->actionEklenti_Merkezi, &QAction::triggered, [=](){
+        ui->pages->setCurrentWidget(ui->plugInPage);
+    });
 
     connect(ui->actionTekli_Ekle, &QAction::triggered, this,
             [=](){
@@ -833,6 +836,9 @@ void MainWindow::connectors()
         settingsLoad();
 
         ui->pages->setCurrentWidget(ui->settingsPage);
+    });
+    connect(ui->plugInButton, &QPushButton::clicked, [=](){
+        ui->pages->setCurrentWidget(ui->plugInPage);
     });
 
     connect(player, &QMediaPlayer::mediaStatusChanged, this, &MainWindow::player_mediaStatusChanged);
@@ -1431,96 +1437,49 @@ void MainWindow::musicsRead()
     }
 
     for (auto i : musics) {
-        TagLib::FileRef f(TAGLIB_FILENAME(i));
-
-        if (!f.isNull() && f.tag()) {
-            QString album = QString(f.tag()->album().toCString(true));
-
-            if(!album.isEmpty())
+        QString album = musicMetadataExtractor(QString(i)).getAlbum();
+        if(!album.isEmpty())
+        {
+            QFile albumFile(album.prepend("../albums/").append(".txt"));
+            if(albumFile.open(QFile::OpenModeFlag::Append))
             {
-                QFile albumFile(album.prepend("../albums/").append(".txt"));
-                if(albumFile.open(QFile::OpenModeFlag::Append))
+                QTextStream stream(&albumFile);
+
+                if(albumFile.size() == 0)
                 {
-                    QTextStream stream(&albumFile);
-
-                    if(albumFile.size() == 0)
-                    {
-                        stream << i;
-                    }
-                    else
-                    {
-                        stream << "\n" << i;
-                    }
-                }
-                albumFile.close();
-            }
-
-            QString artists = QString(f.tag()->artist().toCString(true));
-            if(!artists.isEmpty())
-            {
-
-                if(artists.contains(" ,"))
-                {
-                    for (auto iii : artists.split(" ,")) {
-                        QFile artistsFile(iii.prepend("../artists/").append(".txt"));
-                        if(artistsFile.open(QFile::OpenModeFlag::Append))
-                        {
-                            QTextStream stream(&artistsFile);
-
-                            if(artistsFile.size() == 0)
-                            {
-                                stream << i;
-                            }
-                            else
-                            {
-                                stream << "\n" << i;
-                            }
-                        }
-                        artistsFile.close();
-                    }
-                }
-                else if(artists.contains(", "))
-                {
-                    for (auto iii : artists.split(", ")) {
-                        QFile artistsFile(iii.prepend("../artists/").append(".txt"));
-                        if(artistsFile.open(QFile::OpenModeFlag::Append))
-                        {
-                            QTextStream stream(&artistsFile);
-
-                            if(artistsFile.size() == 0)
-                            {
-                                stream << i;
-                            }
-                            else
-                            {
-                                stream << "\n" << i;
-                            }
-                        }
-                        artistsFile.close();
-                    }
+                    stream << i;
                 }
                 else
                 {
-                    QFile artistsFile(artists.prepend("../artists/").append(".txt"));
-                    if(artistsFile.open(QFile::OpenModeFlag::Append))
-                    {
-                        QTextStream stream(&artistsFile);
-
-                        if(artistsFile.size() == 0)
-                        {
-                            stream << i;
-                        }
-                        else
-                        {
-                            stream << "\n" << i;
-                        }
-                    }
-                    artistsFile.close();
+                    stream << "\n" << i;
                 }
             }
-            else
+            albumFile.close();
+        }
+        else
+        {
+            QFile albumFile("../albums/Belirtilmemiş.txt");
+            if(albumFile.open(QFile::OpenModeFlag::Append))
             {
-                QFile artistsFile("../artists/Belirtilmemiş.txt");
+                QTextStream stream(&albumFile);
+
+                if(albumFile.size() == 0)
+                {
+                    stream << i;
+                }
+                else
+                {
+                    stream << "\n" << i;
+                }
+            }
+            albumFile.close();
+        }
+
+        QStringList artists = musicMetadataExtractor(QString(i)).getArtists();
+        if(!artists.isEmpty())
+        {
+            for (auto iii : artists) {
+                QFile artistsFile(iii.prepend("../artists/").append(".txt"));
                 if(artistsFile.open(QFile::OpenModeFlag::Append))
                 {
                     QTextStream stream(&artistsFile);
@@ -1536,174 +1495,36 @@ void MainWindow::musicsRead()
                 }
                 artistsFile.close();
             }
+        }
+        else
+        {
+            QFile artistsFile("../artists/Belirtilmemiş.txt");
+            if(artistsFile.open(QFile::OpenModeFlag::Append))
+            {
+                QTextStream stream(&artistsFile);
 
-            //qDebug() << "Albüm Adı: " << album.to8Bit(true) << "\n";
+                if(artistsFile.size() == 0)
+                {
+                    stream << i;
+                }
+                else
+                {
+                    stream << "\n" << i;
+                }
+            }
+            artistsFile.close();
         }
 
-        if(i.endsWith(".mp3"))
+        QPixmap thumnail = musicMetadataExtractor(i).getIcon();
+        if(!thumnail.isNull())
         {
-            TagLib::MPEG::File file(TAGLIB_FILENAME(i));
-            if (!file.isValid()) {
-                qDebug() << "Hata: Geçersiz MP3 dosyası." << '\n';
-                return;
-            }
-
-            // 2. ID3v2 etiketini al (kapak resimleri sadece ID3v2'de bulunur)
-            TagLib::ID3v2::Tag* tag = file.ID3v2Tag();
-            if (!tag) {
-                qDebug() << "Hata: ID3v2 etiketi bulunamadı." << '\n';
-                return;
-            }
-
-            // 3. "APIC" (Attached Picture) çerçevelerini listele
-            TagLib::ID3v2::FrameList frames = tag->frameList("APIC");
-            if (frames.isEmpty()) {
-                continue;
-            }
-
-            // 4. İlk resim çerçevesini al (genellikle ön kapaktır)
-            auto* picFrame = dynamic_cast<TagLib::ID3v2::AttachedPictureFrame*>(frames.front());
-            if (!picFrame) {
-                return;
-            }
-
-            // 5. Görsel verisini al ve dosyaya yaz
-            TagLib::ByteVector imageData = picFrame->picture();
-
-            // QFileInfo(i).fileName().replace(".mp3",".jpeg").prepend("../thumbnails/")
-            QFile thumbnailsFotoFile("../tempImage");
-            if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-            {
-                thumbnailsFotoFile.write(imageData.data(), imageData.size());
-            }
-            thumbnailsFotoFile.close();
+            thumnail.save("../tempImage", "JPEG");
 
             QImageReader rd("../tempImage");
             rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
             rd.setScaledSize(QSize(40, 40));
 
             rd.read().save(QFileInfo(i).fileName().replace(".mp3",".jpeg").prepend("../thumbnails/"), "JPEG");
-        }
-        else if(i.endsWith(".opus"))
-        {
-            TagLib::Ogg::Opus::File file(TAGLIB_FILENAME(i));
-
-            if (file.isValid() && file.tag()) {
-                // Opus files use XiphComment for tags
-                TagLib::Ogg::XiphComment *tag = file.tag();
-                TagLib::List<TagLib::FLAC::Picture *> pictures = tag->pictureList();
-
-                if (!pictures.isEmpty()) {
-                    // Grab the first available picture (or filter by pictures[i]->type())
-                    TagLib::FLAC::Picture *pic = pictures.front();
-                    TagLib::ByteVector data = pic->data();
-
-                    QFile thumbnailsFotoFile("../tempImage");
-                    if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-                    {
-                        thumbnailsFotoFile.write(data.data(), data.size());
-                    }
-                    thumbnailsFotoFile.close();
-
-                    QImageReader rd("../tempImage");
-                    rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-                    rd.setScaledSize(QSize(40, 40));
-
-                    rd.read().save(QFileInfo(i).fileName().replace(".opus",".jpeg").prepend("../thumbnails/"), "JPEG");
-                }
-            }
-        }
-        else if(i.endsWith(".m4a"))
-        {
-            TagLib::MP4::File file(TAGLIB_FILENAME(i));
-
-            if (file.isValid() && file.tag()) {
-                TagLib::MP4::Tag *tag = file.tag();
-
-                // "covr" atomunu kontrol et (Eski TagLib sürümlerinde itemListMap() kullanılır)
-                if (tag->contains("covr")) {
-                    TagLib::MP4::CoverArtList coverList = tag->item("covr").toCoverArtList();
-
-                    if (!coverList.isEmpty()) {
-                        TagLib::MP4::CoverArt cover = coverList.front();
-                        TagLib::ByteVector data = cover.data();
-
-                        QFile thumbnailsFotoFile("../tempImage");
-                        if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-                        {
-                            thumbnailsFotoFile.write(data.data(), data.size());
-                        }
-                        thumbnailsFotoFile.close();
-
-                        QImageReader rd("../tempImage");
-                        rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-                        rd.setScaledSize(QSize(40, 40));
-
-                        rd.read().save(QFileInfo(i).fileName().replace(".m4a",".jpeg").prepend("../thumbnails/"), "JPEG");
-                    }
-                }
-            }
-        }
-        else if(i.endsWith(".flac"))
-        {
-            TagLib::FLAC::File file(TAGLIB_FILENAME(i));
-
-            if (!file.isValid()) {
-                qDebug() << "Dosya okunamadi veya gecersiz!";
-                continue;
-            }
-
-            TagLib::List<TagLib::FLAC::Picture*> picList = file.pictureList();
-
-            if (picList.isEmpty()) {
-                qDebug() << "Bu FLAC dosyasinda kapak resmi bulunamadi.";
-                continue;
-            }
-            else
-            {
-                TagLib::FLAC::Picture* picture = picList.front();
-                TagLib::ByteVector imgData = picture->data();
-
-                QFile thumbnailsFotoFile("../tempImage");
-                if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-                {
-                    thumbnailsFotoFile.write(imgData.data(), imgData.size());
-                }
-                thumbnailsFotoFile.close();
-
-                QImageReader rd("../tempImage");
-                rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-                rd.setScaledSize(QSize(40, 40));
-
-                rd.read().save(QFileInfo(i).fileName().replace(".flac",".jpeg").prepend("../thumbnails/"), "JPEG");
-            }
-        }
-        else if(i.endsWith(".mka"))
-        {
-            TagLib::FileRef f(TAGLIB_FILENAME(i));
-
-            // Matroska (.mka/.mkv) ve diğer formatlardaki gömülü resimleri "PICTURE" anahtarıyla çek
-            const auto pictures = f.file()->complexProperties("PICTURE");
-            if (!pictures.isEmpty()) {
-                // İlk resmi al (genellikle front cover)
-                const TagLib::VariantMap &picMap = pictures.front();
-                if (picMap.contains("data")) {
-                    const TagLib::ByteVector imgData = picMap["data"].toByteVector();
-
-                    QFile thumbnailsFotoFile("../tempImage");
-                    if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-                    {
-                        thumbnailsFotoFile.write(imgData.data(), imgData.size());
-                    }
-                    thumbnailsFotoFile.close();
-
-                    QImageReader rd("../tempImage");
-                    rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-                    rd.setScaledSize(QSize(40, 40));
-
-                    rd.read().save(QFileInfo(i).fileName().replace(".mka",".jpeg").prepend("../thumbnails/"), "JPEG");
-                }
-            }
         }
     }
 }
@@ -2180,43 +2001,63 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
     if(status != QMediaPlayer::MediaStatus::BufferedMedia)
         return;
 
-    TagLib::FileRef *musicAuthorFile;
+    QString musicAuthor;
 
     if(!isPlaylists)
     {
-        musicAuthorFile = new TagLib::FileRef(TAGLIB_FILENAME(musics.at(iMusic)));
+        QStringList musicAuthors = musicMetadataExtractor(musics.at(iMusic)).getArtists();
+
+        if(!musicAuthors.isEmpty())
+        {
+            for (auto jjj : musicAuthors) {
+                musicAuthor.append(jjj);
+
+                if(!jjj.contains(musicAuthors.back()))
+                    musicAuthor.append(", ");
+            }
+        }
+        else
+        {
+            musicAuthor = "Belirtilmemiş";
+        }
     }
     else
     {
-        musicAuthorFile = new TagLib::FileRef(TAGLIB_FILENAME(playlistsMusics.at(iMusic)));
+        QStringList musicAuthors = musicMetadataExtractor(playlistsMusics.at(iMusic)).getArtists();
+
+
+        if(!musicAuthors.isEmpty())
+        {
+            for (auto jjj : musicAuthors) {
+                musicAuthor.append(jjj);
+
+                if(!jjj.contains(musicAuthors.back()))
+                    musicAuthor.append(", ");
+            }
+        }
+        else
+        {
+            musicAuthor = "Belirtilmemiş";
+        }
     }
 
-    QString musicAuthor = QString::fromStdString(musicAuthorFile->tag()->artist().to8Bit(true));
-    delete musicAuthorFile;
 
-    QString *musicName;
+    QString musicName;
     if(!isPlaylists)
-        musicName = new QString((QFileInfo(musics.at(iMusic)).fileName()));
+        musicName = musicMetadataExtractor(musics.at(iMusic)).getName();
     else
-        musicName = new QString((QFileInfo(playlistsMusics.at(iMusic)).fileName()));
-    musicName->remove(".opus");
-    musicName->remove(".m4a");
-    musicName->remove(".mp3");
-    musicName->remove(".wav");
-    musicName->remove(".mka");
-    musicName->remove(".webm");
-    musicName->remove(".flac");
+        musicName = musicMetadataExtractor(playlistsMusics.at(iMusic)).getName();
 
     if (!musicAuthor.isEmpty()) {
         ui->musicsAuthor->setText(musicAuthor);
-        ui->statusbar->showMessage(QString(*musicName).append(" | ").append(musicAuthor));
-        ui->musicsName->setText(*musicName);
+        ui->statusbar->showMessage(QString(musicName).append(" | ").append(musicAuthor));
+        ui->musicsName->setText(musicName);
     }
     else
     {
         ui->musicsAuthor->setText("Belirtilmemiş");
-        ui->statusbar->showMessage(QString(*musicName).append(" | ").append("Belirtilmemiş"));
-        ui->musicsName->setText(*musicName);
+        ui->statusbar->showMessage(QString(musicName).append(" | ").append("Belirtilmemiş"));
+        ui->musicsName->setText(musicName);
     }
 
     int s = player->duration() / 1000;
@@ -2254,456 +2095,36 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
     ui->musicDuration->setText(prompt);
 
-    delete musicName;
+    QPixmap thumbnail;
+    if(!isPlaylists)
+        thumbnail = musicMetadataExtractor(musics.at(iMusic)).getIcon();
+    else
+        thumbnail = musicMetadataExtractor(playlistsMusics.at(iMusic)).getIcon();
 
-    if(!isPlaylists && musics.at(iMusic).endsWith(".mp3"))
+    if(!thumbnail.isNull())
     {
-        TagLib::MPEG::File file = TagLib::MPEG::File(TAGLIB_FILENAME(musics.at(iMusic)));
+        QImageReader rd("../tempImage2");
+        rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
+        rd.setScaledSize(QSize(200,200));
 
-            // 2. ID3v2 etiketini al (kapak resimleri sadece ID3v2'de bulunur)
-        TagLib::ID3v2::Tag* tag = file.ID3v2Tag();
-        if (!tag) {
-            qDebug() << "Hata: ID3v2 etiketi bulunamadı." << '\n';
-            return;
-        }
+        QImage readBoku = rd.read();
 
-            // 3. "APIC" (Attached Picture) çerçevelerini listele
-        TagLib::ID3v2::FrameList frames = tag->frameList("APIC");
-        if (frames.isEmpty()) {
-            if(!isMusicCard)
-                configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-            else
-                configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-        }
+        QPixmap yuvarlak(readBoku.size());
+        yuvarlak.fill(Qt::transparent);
+
+        QPainter cizici(&yuvarlak);
+        cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
+
+        QPainterPath ciziciPath;
+        ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
+
+        cizici.setClipPath(ciziciPath);
+        cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
+
+        if(!isMusicCard)
+            ui->musicsThumbnails->setPixmap(yuvarlak);
         else
-        {
-
-            // 4. İlk resim çerçevesini al (genellikle ön kapaktır)
-            auto* picFrame = dynamic_cast<TagLib::ID3v2::AttachedPictureFrame*>(frames.front());
-            if (!picFrame) {
-                return;
-            }
-
-                // 5. Görsel verisini al ve dosyaya yaz
-            TagLib::ByteVector imageData = picFrame->picture();
-
-                // QFileInfo(i).fileName().replace(".mp3",".jpeg").prepend("../thumbnails/")
-            QFile thumbnailsFotoFile("../tempImage2");
-            if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-            {
-                thumbnailsFotoFile.write(imageData.data(), imageData.size());
-            }
-            thumbnailsFotoFile.close();
-
-            QImageReader rd("../tempImage2");
-            rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-            rd.setScaledSize(QSize(200,200));
-
-            QImage readBoku = rd.read();
-
-            QPixmap yuvarlak(readBoku.size());
-            yuvarlak.fill(Qt::transparent);
-
-            QPainter cizici(&yuvarlak);
-            cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-            QPainterPath ciziciPath;
-            ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-            cizici.setClipPath(ciziciPath);
-            cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-            if(!isMusicCard)
-                ui->musicsThumbnails->setPixmap(yuvarlak);
-            else
-                card->musicCardThumbnails->setPixmap(yuvarlak);
-
-            //ui->musicsAuthor->setText((player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>().isEmpty()) ? QString("Belirtilmemiş") : player->metaData().value(QMediaMetaData::ContributingArtist).value<QString>());
-        }
-    }
-    else if(isPlaylists && playlistsMusics.at(iMusic).endsWith(".mp3"))
-    {
-        TagLib::MPEG::File file = TagLib::MPEG::File(TAGLIB_FILENAME(playlistsMusics.at(iMusic)));
-
-        // 2. ID3v2 etiketini al (kapak resimleri sadece ID3v2'de bulunur)
-        TagLib::ID3v2::Tag* tag = file.ID3v2Tag();
-        if (!tag) {
-            qDebug() << "Hata: ID3v2 etiketi bulunamadı." << '\n';
-            return;
-        }
-
-        // 3. "APIC" (Attached Picture) çerçevelerini listele
-        TagLib::ID3v2::FrameList frames = tag->frameList("APIC");
-        if (frames.isEmpty()) {
-            if(!isMusicCard)
-                configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-            else
-                configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-        }
-        else
-        {
-            // 4. İlk resim çerçevesini al (genellikle ön kapaktır)
-            auto* picFrame = dynamic_cast<TagLib::ID3v2::AttachedPictureFrame*>(frames.front());
-            if (!picFrame) {
-                return;
-            }
-
-            // 5. Görsel verisini al ve dosyaya yaz
-            TagLib::ByteVector imageData = picFrame->picture();
-
-            // QFileInfo(i).fileName().replace(".mp3",".jpeg").prepend("../thumbnails/")
-            QFile thumbnailsFotoFile("../tempImage2");
-            if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-            {
-                thumbnailsFotoFile.write(imageData.data(), imageData.size());
-            }
-            thumbnailsFotoFile.close();
-
-            QImageReader rd("../tempImage2");
-            rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-            rd.setScaledSize(QSize(200,200));
-
-            QImage readBoku = rd.read();
-
-            QPixmap yuvarlak(readBoku.size());
-            yuvarlak.fill(Qt::transparent);
-
-            QPainter cizici(&yuvarlak);
-            cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-            QPainterPath ciziciPath;
-            ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-            cizici.setClipPath(ciziciPath);
-            cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-            if(!isMusicCard)
-                ui->musicsThumbnails->setPixmap(yuvarlak);
-            else
-                card->musicCardThumbnails->setPixmap(yuvarlak);
-        }
-    }
-    else if(!isPlaylists && musics.at(iMusic).endsWith(".opus"))
-    {
-        TagLib::Ogg::Opus::File file(TAGLIB_FILENAME(musics.at(iMusic)));
-
-        if (file.isValid() && file.tag()) {
-            // Opus files use XiphComment for tags
-            TagLib::Ogg::XiphComment *tag = file.tag();
-            TagLib::List<TagLib::FLAC::Picture *> pictures = tag->pictureList();
-
-            if (!pictures.isEmpty()) {
-                // Grab the first available picture (or filter by pictures[i]->type())
-                TagLib::FLAC::Picture *pic = pictures.front();
-                TagLib::ByteVector data = pic->data();
-
-                QFile thumbnailsFotoFile("../tempImage2");
-                if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-                {
-                    thumbnailsFotoFile.write(data.data(), data.size());
-                }
-                thumbnailsFotoFile.close();
-
-                QImageReader rd("../tempImage2");
-                rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-                rd.setScaledSize(QSize(200,200));
-
-                QImage readBoku = rd.read();
-
-                QPixmap yuvarlak(readBoku.size());
-                yuvarlak.fill(Qt::transparent);
-
-                QPainter cizici(&yuvarlak);
-                cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-                QPainterPath ciziciPath;
-                ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-                cizici.setClipPath(ciziciPath);
-                cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-                if(!isMusicCard)
-                    ui->musicsThumbnails->setPixmap(yuvarlak);
-                else
-                    card->musicCardThumbnails->setPixmap(yuvarlak);
-            }
-        }
-        else
-        {
-            qDebug() << musics.at(iMusic);
-
-            if(!isMusicCard)
-                configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-            else
-                configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-        }
-    }
-    else if(isPlaylists && playlistsMusics.at(iMusic).endsWith(".opus"))
-    {
-        TagLib::Ogg::Opus::File file(TAGLIB_FILENAME(playlistsMusics.at(iMusic)));
-
-        if (file.isValid() && file.tag()) {
-            // Opus files use XiphComment for tags
-            TagLib::Ogg::XiphComment *tag = file.tag();
-            TagLib::List<TagLib::FLAC::Picture *> pictures = tag->pictureList();
-
-            if (!pictures.isEmpty()) {
-                // Grab the first available picture (or filter by pictures[i]->type())
-                TagLib::FLAC::Picture *pic = pictures.front();
-                TagLib::ByteVector data = pic->data();
-
-                QFile thumbnailsFotoFile("../tempImage2");
-                if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-                {
-                    thumbnailsFotoFile.write(data.data(), data.size());
-                }
-                thumbnailsFotoFile.close();
-
-                QImageReader rd("../tempImage2");
-                rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-                rd.setScaledSize(QSize(200,200));
-
-                QImage readBoku = rd.read();
-
-                QPixmap yuvarlak(readBoku.size());
-                yuvarlak.fill(Qt::transparent);
-
-                QPainter cizici(&yuvarlak);
-                cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-                QPainterPath ciziciPath;
-                ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-                cizici.setClipPath(ciziciPath);
-                cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-                if(!isMusicCard)
-                    ui->musicsThumbnails->setPixmap(yuvarlak);
-                else
-                    card->musicCardThumbnails->setPixmap(yuvarlak);
-            }
-        }
-        else
-        {
-            if(!isMusicCard)
-                configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-            else
-                configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-        }
-    }
-    else if(!isPlaylists && musics.at(iMusic).endsWith(".m4a"))
-    {
-        TagLib::MP4::File file(TAGLIB_FILENAME(musics.at(iMusic)));
-
-        if (file.isValid() && file.tag()) {
-            TagLib::MP4::Tag *tag = file.tag();
-
-            // "covr" atomunu kontrol et (Eski TagLib sürümlerinde itemListMap() kullanılır)
-            if (tag->contains("covr")) {
-                TagLib::MP4::CoverArtList coverList = tag->item("covr").toCoverArtList();
-
-                if (!coverList.isEmpty()) {
-                    TagLib::MP4::CoverArt cover = coverList.front();
-                    TagLib::ByteVector data = cover.data();
-
-                    QFile thumbnailsFotoFile("../tempImage2");
-                    if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-                    {
-                        thumbnailsFotoFile.write(data.data(), data.size());
-                    }
-                    thumbnailsFotoFile.close();
-
-                    QImageReader rd("../tempImage2");
-                    rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-                    rd.setScaledSize(QSize(200,200));
-
-                    QImage readBoku = rd.read();
-
-                    QPixmap yuvarlak(readBoku.size());
-                    yuvarlak.fill(Qt::transparent);
-
-                    QPainter cizici(&yuvarlak);
-                    cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-                    QPainterPath ciziciPath;
-                    ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-                    cizici.setClipPath(ciziciPath);
-                    cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-                    if(!isMusicCard)
-                        ui->musicsThumbnails->setPixmap(yuvarlak);
-                    else
-                        card->musicCardThumbnails->setPixmap(yuvarlak);
-                }
-            }
-
-            else
-            {
-                if(!isMusicCard)
-                    configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-                else
-                    configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-            }
-        }
-    }
-    else if(isPlaylists && playlistsMusics.at(iMusic).endsWith(".m4a"))
-    {
-        TagLib::MP4::File file(TAGLIB_FILENAME(playlistsMusics.at(iMusic)));
-
-        if (file.isValid() && file.tag()) {
-            TagLib::MP4::Tag *tag = file.tag();
-
-            // "covr" atomunu kontrol et (Eski TagLib sürümlerinde itemListMap() kullanılır)
-            if (tag->contains("covr")) {
-                TagLib::MP4::CoverArtList coverList = tag->item("covr").toCoverArtList();
-
-                if (!coverList.isEmpty()) {
-                    TagLib::MP4::CoverArt cover = coverList.front();
-                    TagLib::ByteVector data = cover.data();
-
-                    QFile thumbnailsFotoFile("../tempImage2");
-                    if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-                    {
-                        thumbnailsFotoFile.write(data.data(), data.size());
-                    }
-                    thumbnailsFotoFile.close();
-
-                    QImageReader rd("../tempImage2");
-                    rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-                    rd.setScaledSize(QSize(200,200));
-
-                    QImage readBoku = rd.read();
-
-                    QPixmap yuvarlak(readBoku.size());
-                    yuvarlak.fill(Qt::transparent);
-
-                    QPainter cizici(&yuvarlak);
-                    cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-                    QPainterPath ciziciPath;
-                    ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-                    cizici.setClipPath(ciziciPath);
-                    cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-                    if(!isMusicCard)
-                        ui->musicsThumbnails->setPixmap(yuvarlak);
-                    else
-                        card->musicCardThumbnails->setPixmap(yuvarlak);
-                }
-            }
-            else
-            {
-                if(!isMusicCard)
-                    configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-                else
-                    configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-            }
-        }
-    }
-    else if(!isPlaylists && musics.at(iMusic).endsWith(".flac"))
-    {
-        TagLib::FLAC::File file(TAGLIB_FILENAME(musics.at(iMusic)));
-
-        if (!file.isValid()) {
-            qDebug() << "Dosya okunamadi veya gecersiz!";
-        }
-
-        TagLib::List<TagLib::FLAC::Picture*> picList = file.pictureList();
-
-        if (picList.isEmpty()) {
-            qDebug() << "Bu FLAC dosyasinda kapak resmi bulunamadi.";
-        }
-        else
-        {
-            TagLib::FLAC::Picture* picture = picList.front();
-            TagLib::ByteVector data = picture->data();
-
-            QFile thumbnailsFotoFile("../tempImage2");
-            if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-            {
-                thumbnailsFotoFile.write(data.data(), data.size());
-            }
-            thumbnailsFotoFile.close();
-
-            QImageReader rd("../tempImage2");
-            rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-            rd.setScaledSize(QSize(200,200));
-
-            QImage readBoku = rd.read();
-
-            QPixmap yuvarlak(readBoku.size());
-            yuvarlak.fill(Qt::transparent);
-
-            QPainter cizici(&yuvarlak);
-            cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-            QPainterPath ciziciPath;
-            ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-            cizici.setClipPath(ciziciPath);
-            cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-            if(!isMusicCard)
-                ui->musicsThumbnails->setPixmap(yuvarlak);
-            else
-                card->musicCardThumbnails->setPixmap(yuvarlak);
-        }
-    }
-    else if(isPlaylists && playlistsMusics.at(iMusic).endsWith(".flac"))
-    {
-        TagLib::FLAC::File file(TAGLIB_FILENAME(playlistsMusics.at(iMusic)));
-
-        if (!file.isValid()) {
-            qDebug() << "Dosya okunamadi veya gecersiz!";
-        }
-
-        TagLib::List<TagLib::FLAC::Picture*> picList = file.pictureList();
-
-        if (picList.isEmpty()) {
-            qDebug() << "Bu FLAC dosyasinda kapak resmi bulunamadi.";
-
-            if(!isMusicCard)
-                configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-            else
-                configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-        }
-        else
-        {
-            TagLib::FLAC::Picture* picture = picList.front();
-            TagLib::ByteVector data = picture->data();
-
-            QFile thumbnailsFotoFile("../tempImage2");
-            if(thumbnailsFotoFile.open(QFile::OpenModeFlag::WriteOnly))
-            {
-                thumbnailsFotoFile.write(data.data(), data.size());
-            }
-            thumbnailsFotoFile.close();
-
-            QImageReader rd("../tempImage2");
-            rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-            rd.setScaledSize(QSize(200,200));
-
-            QImage readBoku = rd.read();
-
-            QPixmap yuvarlak(readBoku.size());
-            yuvarlak.fill(Qt::transparent);
-
-            QPainter cizici(&yuvarlak);
-            cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-
-            QPainterPath ciziciPath;
-            ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
-
-            cizici.setClipPath(ciziciPath);
-            cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
-
-            if(!isMusicCard)
-                ui->musicsThumbnails->setPixmap(yuvarlak);
-            else
-                card->musicCardThumbnails->setPixmap(yuvarlak);
-        }
+            card->musicCardThumbnails->setPixmap(yuvarlak);
     }
     else
     {

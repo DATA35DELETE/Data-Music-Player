@@ -43,6 +43,36 @@
         </item>
        </layout>
       </widget>
+      <widget class="QWidget" name="plugInPage">
+       <layout class="QGridLayout" name="gridLayout_14">
+        <item row="0" column="0">
+         <widget class="QLabel" name="label_19">
+          <property name="text">
+           <string>Eklenti Merkezi</string>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignmentFlag::AlignCenter</set>
+          </property>
+         </widget>
+        </item>
+        <item row="1" column="0">
+         <widget class="Line" name="line_5">
+          <property name="orientation">
+           <enum>Qt::Orientation::Horizontal</enum>
+          </property>
+         </widget>
+        </item>
+        <item row="2" column="0">
+         <widget class="QListWidget" name="listWidget_2">
+          <item>
+           <property name="text">
+            <string>Eklenti merkezi şuan kapalıdır.</string>
+           </property>
+          </item>
+         </widget>
+        </item>
+       </layout>
+      </widget>
       <widget class="QWidget" name="albumsPage">
        <layout class="QGridLayout" name="gridLayout_11">
         <item row="0" column="0">
@@ -1218,22 +1248,29 @@ li.checked::marker { content: &quot;\2612&quot;; }
          </widget>
         </item>
         <item>
-         <widget class="QPushButton" name="settingsButton">
-          <property name="toolTip">
-           <string>Ayarları açar.</string>
-          </property>
-          <property name="text">
-           <string>Ayarlar</string>
-          </property>
-         </widget>
-        </item>
-        <item>
          <widget class="QPushButton" name="musicsDownloadButton">
           <property name="toolTip">
            <string>Müzik indirme sayfasını açar.</string>
           </property>
           <property name="text">
            <string>Müzik İndir</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="plugInButton">
+          <property name="text">
+           <string>Eklenti Merkezi</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="settingsButton">
+          <property name="toolTip">
+           <string>Ayarları açar.</string>
+          </property>
+          <property name="text">
+           <string>Ayarlar</string>
           </property>
          </widget>
         </item>
@@ -1540,8 +1577,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
     <addaction name="action_alma_Listeleri"/>
     <addaction name="actionAlb_mler"/>
     <addaction name="actionSanat_lar"/>
-    <addaction name="actionAyarlar"/>
     <addaction name="actionM_zik_ndir"/>
+    <addaction name="actionEklenti_Merkezi"/>
+    <addaction name="actionAyarlar"/>
    </widget>
    <addaction name="menuMedya"/>
    <addaction name="menuOynatma_Listesi"/>
@@ -1728,6 +1766,11 @@ li.checked::marker { content: &quot;\2612&quot;; }
   <action name="actionSanat_lar">
    <property name="text">
     <string>Sanatçılar</string>
+   </property>
+  </action>
+  <action name="actionEklenti_Merkezi">
+   <property name="text">
+    <string>Eklenti Merkezi</string>
    </property>
   </action>
  </widget>

@@ -25,8 +25,6 @@ set(PROJECT_SOURCES
         mainwindow.cpp
         mainwindow.h
         mainwindow.ui
-        datathemeconfigurer.cpp
-        datathemeconfigurer.h
 )
 
 if(WIN32)
@@ -44,9 +42,11 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         mprisplayer.h mprisplayer.cpp
         musicremove.h musicremove.cpp musicremove.ui
         playlistadd.h playlistadd.cpp playlistadd.ui
+        datathemeconfigurer.cpp
+        datathemeconfigurer.h
+        musicmetadataextractor.cpp musicmetadataextractor.h
         about.h about.cpp about.ui
         ${APP_ICON_RESOURCE}
-        musicmetadataextractor.h musicmetadataextractor.cpp
     )
 # Define target properties for Android with Qt 6 as:
 #    set_property(TARGET dataMusicPlayer APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
