@@ -32,6 +32,7 @@ if(WIN32)
 endif()
 
 add_subdirectory(3rdparty/QHotkey)
+add_subdirectory(3rdparty/json)
 
 if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
     qt_add_executable(dataMusicPlayer
@@ -84,6 +85,7 @@ target_link_libraries(dataMusicPlayer PRIVATE
     Qt${QT_VERSION_MAJOR}::Concurrent
     Qt${QT_VERSION_MAJOR}::Svg
     Qt${QT_VERSION_MAJOR}::DBus
+    nlohmann_json::nlohmann_json
     QHotkey::QHotkey
     ${TAGLIB_TARGET}
 )

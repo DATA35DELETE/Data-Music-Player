@@ -1,4 +1,4 @@
-#include "mainwindow.h"
+ #include "mainwindow.h"
 #include "datathemeconfigurer.h"
 #include "ui_mainwindow.h"
 
@@ -1524,7 +1524,14 @@ void MainWindow::musicsRead()
             rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
             rd.setScaledSize(QSize(40, 40));
 
-            rd.read().save(QFileInfo(i).fileName().replace(".mp3",".jpeg").prepend("../thumbnails/"), "JPEG");
+            rd.read().save(QFileInfo(i).fileName().replace(".mp3",".jpeg")
+                                                  .replace(".opus",".jpeg")
+                                                  .replace(".m4a",".jpeg")
+                                                  .replace(".flac",".jpeg")
+                                                  .replace(".webm",".jpeg")
+                                                  .replace(".mka",".jpeg")
+                                                  .replace(".wav",".jpeg")
+                                                  .prepend("../thumbnails/"), "JPEG");
         }
     }
 }
@@ -1864,6 +1871,28 @@ void MainWindow::allMusicRead()
             if(QFile(QFileInfo(playlistsMusics.at(i)).fileName().replace(".flac",".jpeg").prepend("../thumbnails/")).exists())
             {
                 iconLabel->setPixmap(QPixmap(QFileInfo(playlistsMusics.at(i)).fileName().replace(".flac",".jpeg").prepend("../thumbnails/")));
+            }
+            else
+            {
+                configurer->setIcon(iconLabel, QString::fromUtf8(":/assets/icons/nota.svg"));
+            }
+        }
+        else if(!isPlaylists && musics.at(i).endsWith(".mka"))
+        {
+            if(QFile(QFileInfo(musics.at(i)).fileName().replace(".mka",".jpeg").prepend("../thumbnails/")).exists())
+            {
+                iconLabel->setPixmap(QPixmap(QFileInfo(musics.at(i)).fileName().replace(".mka",".jpeg").prepend("../thumbnails/")));
+            }
+            else
+            {
+                configurer->setIcon(iconLabel, QString::fromUtf8(":/assets/icons/nota.svg"));
+            }
+        }
+        else if(isPlaylists && playlistsMusics.at(i).endsWith(".mka"))
+        {
+            if(QFile(QFileInfo(playlistsMusics.at(i)).fileName().replace(".mka",".jpeg").prepend("../thumbnails/")).exists())
+            {
+                iconLabel->setPixmap(QPixmap(QFileInfo(playlistsMusics.at(i)).fileName().replace(".mka",".jpeg").prepend("../thumbnails/")));
             }
             else
             {

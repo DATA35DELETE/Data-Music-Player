@@ -1202,6 +1202,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
           <property name="whatsThis">
            <string/>
           </property>
+          <property name="layoutDirection">
+           <enum>Qt::LayoutDirection::LeftToRight</enum>
+          </property>
           <property name="text">
            <string>Giriş</string>
           </property>
@@ -1214,6 +1217,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
           </property>
           <property name="statusTip">
            <string/>
+          </property>
+          <property name="layoutDirection">
+           <enum>Qt::LayoutDirection::LeftToRight</enum>
           </property>
           <property name="text">
            <string>Tüm Müzikler</string>
@@ -1228,6 +1234,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
           <property name="statusTip">
            <string/>
           </property>
+          <property name="layoutDirection">
+           <enum>Qt::LayoutDirection::LeftToRight</enum>
+          </property>
           <property name="text">
            <string>Oynatma Listeleri</string>
           </property>
@@ -1235,6 +1244,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
         </item>
         <item>
          <widget class="QPushButton" name="albumsButton">
+          <property name="layoutDirection">
+           <enum>Qt::LayoutDirection::LeftToRight</enum>
+          </property>
           <property name="text">
            <string>Albümler</string>
           </property>
@@ -1242,6 +1254,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
         </item>
         <item>
          <widget class="QPushButton" name="artistButton">
+          <property name="layoutDirection">
+           <enum>Qt::LayoutDirection::LeftToRight</enum>
+          </property>
           <property name="text">
            <string>Sanatçılar</string>
           </property>
@@ -1252,6 +1267,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
           <property name="toolTip">
            <string>Müzik indirme sayfasını açar.</string>
           </property>
+          <property name="layoutDirection">
+           <enum>Qt::LayoutDirection::LeftToRight</enum>
+          </property>
           <property name="text">
            <string>Müzik İndir</string>
           </property>
@@ -1259,6 +1277,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
         </item>
         <item>
          <widget class="QPushButton" name="plugInButton">
+          <property name="layoutDirection">
+           <enum>Qt::LayoutDirection::LeftToRight</enum>
+          </property>
           <property name="text">
            <string>Eklenti Merkezi</string>
           </property>
@@ -1268,6 +1289,9 @@ li.checked::marker { content: &quot;\2612&quot;; }
          <widget class="QPushButton" name="settingsButton">
           <property name="toolTip">
            <string>Ayarları açar.</string>
+          </property>
+          <property name="layoutDirection">
+           <enum>Qt::LayoutDirection::LeftToRight</enum>
           </property>
           <property name="text">
            <string>Ayarlar</string>

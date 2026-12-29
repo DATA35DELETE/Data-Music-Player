@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_NAME="data-music-player"
 BIN_NAME="dataMusicPlayer"
 DISPLAY_NAME="Data Music Player"
-APP_VERSION="1.3.5"
+APP_VERSION="1.4"
 ONLY_TARGET=""
 
 while [ "$#" -gt 0 ]; do

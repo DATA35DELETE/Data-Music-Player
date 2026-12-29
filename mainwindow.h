@@ -30,6 +30,8 @@
 #include <QScroller>
 #include <QNetworkInterface>
 #include <QHostAddress>
+#include <QLayout>
+#include <QLayoutItem>
 
 #include <qhotkey.h>
 
