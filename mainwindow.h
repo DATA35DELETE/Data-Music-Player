@@ -45,7 +45,7 @@
 
 #include <cstdio>
 
-#define VERSION "1.3.5v"
+#define VERSION "1.4v"
 
 #ifdef WIN32
 
