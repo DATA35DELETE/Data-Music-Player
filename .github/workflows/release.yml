@@ -1,4 +1,4 @@
-name: Build & Release Linux Packages
+name: Build & Release Packages
 
 on:
   push:
@@ -90,8 +90,129 @@ jobs:
           name: pkg-appimage
           path: packages/*.AppImage
 
+  build-windows:
+    needs: resolve-version
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-qt6-base
+            mingw-w64-ucrt-x86_64-qt6-multimedia
+            mingw-w64-ucrt-x86_64-qt6-svg
+            mingw-w64-ucrt-x86_64-taglib
+
+      - name: Build Windows binary and collect DLLs
+        run: |
+          set -euo pipefail
+          cmake -S . -B build-win -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-win --parallel "$(nproc)"
+
+          mkdir -p win-dist packages
+          cp build-win/dataMusicPlayer.exe win-dist/
+          if [ -f config.ini ]; then
+            cp config.ini win-dist/
+          fi
+
+          WINDEPLOYQT="$(command -v windeployqt-qt6 || command -v windeployqt6 || command -v windeployqt)"
+          "$WINDEPLOYQT" --release --no-translations win-dist/dataMusicPlayer.exe
+
+          # Copy remaining UCRT64 runtime DLLs (TagLib, libstdc++, libgcc, zlib, etc.)
+          copy_ucrt_deps() {
+            local target="$1"
+            ldd "$target" 2>/dev/null | awk '/\/ucrt64\/bin\// {print $3}' | while read -r dll; do
+              if [ -f "$dll" ] && [ ! -f "win-dist/$(basename "$dll")" ]; then
+                cp "$dll" win-dist/
+              fi
+            done
+          }
+          copy_ucrt_deps win-dist/dataMusicPlayer.exe
+          find win-dist -name "*.dll" | while read -r d; do
+            copy_ucrt_deps "$d"
+          done
+
+      - name: Create .zip package
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.resolve-version.outputs.version }}"
+          New-Item -ItemType Directory -Force -Path "win-zip\DataMusicPlayer\app" | Out-Null
+          Copy-Item -Path "win-dist\*" -Destination "win-zip\DataMusicPlayer\app" -Recurse -Force
+          @'
+          @echo off
+          start "" /D "%~dp0app" "%~dp0app\dataMusicPlayer.exe" %*
+          '@ | Set-Content -Encoding ASCII "win-zip\DataMusicPlayer\Data Music Player.bat"
+          Compress-Archive -Path "win-zip\DataMusicPlayer" -DestinationPath "packages\dataMusicPlayer-$ver.zip" -Force
+
+      - name: Create .msi installer (WiX)
+        shell: pwsh
+        run: |
+          $ver = "${{ needs.resolve-version.outputs.version }}"
+          dotnet tool install --global wix --version 5.*
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+
+          @"
+          <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+            <Package Name="Data Music Player"
+                     Manufacturer="DATA35DELETE"
+                     Version="$ver"
+                     UpgradeCode="e7b3c9a1-4f2d-4c8a-9b1e-350935091350"
+                     Scope="perUser">
+              <MajorUpgrade DowngradeErrorMessage="Daha yeni bir Data Music Player surumu zaten yuklu." />
+              <MediaTemplate EmbedCab="yes" />
+              <Icon Id="AppIcon" SourceFile="icon.ico" />
+              <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+
+              <StandardDirectory Id="LocalAppDataFolder">
+                <Directory Id="DMP_ROOT" Name="DataMusicPlayer">
+                  <Directory Id="INSTALLFOLDER" Name="app" />
+                </Directory>
+              </StandardDirectory>
+
+              <StandardDirectory Id="ProgramMenuFolder">
+                <Directory Id="ApplicationProgramsFolder" Name="Data Music Player" />
+              </StandardDirectory>
+
+              <Feature Id="ProductFeature" Title="Data Music Player" Level="1">
+                <Files Include="win-dist\**" Directory="INSTALLFOLDER" />
+                <Component Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Guid="a1b2c3d4-5e6f-4789-9012-350935091351">
+                  <Shortcut Id="ApplicationStartMenuShortcut"
+                            Name="Data Music Player"
+                            Description="Modern masaustu muzik calar"
+                            Target="[INSTALLFOLDER]dataMusicPlayer.exe"
+                            WorkingDirectory="INSTALLFOLDER"
+                            Icon="AppIcon" />
+                  <RemoveFolder Id="CleanUpShortCut" On="uninstall" />
+                  <RegistryValue Root="HKCU" Key="Software\DATA35DELETE\DataMusicPlayer" Name="installed" Type="integer" Value="1" KeyPath="yes" />
+                </Component>
+              </Feature>
+            </Package>
+          </Wix>
+          "@ | Set-Content -Encoding UTF8 installer.wxs
+
+          wix build installer.wxs -arch x64 -o "packages\dataMusicPlayer-$ver.msi"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pkg-win
+          path: |
+            packages/*.zip
+            packages/*.msi
+
   release:
-    needs: [build-deb, build-rpm, build-arch, build-appimage]
+    needs: [build-deb, build-rpm, build-arch, build-appimage, build-windows]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
