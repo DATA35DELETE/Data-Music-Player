@@ -143,16 +143,20 @@ for cmd in cmake tar zstd; do
     command -v "$cmd" >/dev/null 2>&1 || err "'$cmd' komutu bulunamadı. Lütfen kurun."
 done
 
-# QHotkey alt modül kontrolü
-if [ ! -f "${SRC_DIR}/3rdparty/QHotkey/CMakeLists.txt" ]; then
-    log "QHotkey alt modülü hazırlanıyor..."
+# Alt modül kontrolleri (QHotkey & nlohmann/json)
+if [ ! -f "${SRC_DIR}/3rdparty/QHotkey/CMakeLists.txt" ] || [ ! -f "${SRC_DIR}/3rdparty/json/CMakeLists.txt" ]; then
+    log "Alt modüller (QHotkey / nlohmann-json) hazırlanıyor..."
     if [ -d "${SRC_DIR}/.git" ] && [ -f "${SRC_DIR}/.gitmodules" ]; then
         git -C "${SRC_DIR}" submodule update --init --recursive || true
     fi
+    mkdir -p "${SRC_DIR}/3rdparty"
     if [ ! -f "${SRC_DIR}/3rdparty/QHotkey/CMakeLists.txt" ]; then
         rm -rf "${SRC_DIR}/3rdparty/QHotkey"
-        mkdir -p "${SRC_DIR}/3rdparty"
         git clone --depth 1 https://github.com/Skycoder42/QHotkey.git "${SRC_DIR}/3rdparty/QHotkey"
+    fi
+    if [ ! -f "${SRC_DIR}/3rdparty/json/CMakeLists.txt" ]; then
+        rm -rf "${SRC_DIR}/3rdparty/json"
+        git clone --depth 1 https://github.com/nlohmann/json.git "${SRC_DIR}/3rdparty/json"
     fi
 fi
 
