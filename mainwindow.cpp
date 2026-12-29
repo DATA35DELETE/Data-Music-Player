@@ -146,32 +146,82 @@ MainWindow::MainWindow(QWidget *parent)
 
         iconsUpdate();
 
+        configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
+        configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
+
         this->show();
 
         this->activateWindow();
+
+        isCurrentVersion();
     }
+}
+
+QNetworkAccessManager *isCurrentVersionMngt;
+void MainWindow::isCurrentVersion()
+{
+    isCurrentVersionMngt = new QNetworkAccessManager(this);
+    connect(isCurrentVersionMngt, &QNetworkAccessManager::finished, this, [=](QNetworkReply* n){
+        QByteArray context = n->readAll();
+
+        if(context.isEmpty())
+            return;
+
+        nlohmann::json jsonContext = nlohmann::json::parse(context.toStdString());
+
+        if(!QString::fromStdString(jsonContext["tag_name"].get<std::string>()).contains(VERSION))
+        {
+            QMessageBox(QMessageBox::Icon::Information, "YENİ SÜRÜM", "Uygulamamızın yeni sürümü çıkmıştır! Bu adres üzerinden yeni sürümü indirmeniz tavsiye edilir; https://github.com/DATA35DELETE/Data-Music-Player/releases/latest").exec();
+        }
+    });
+
+    isCurrentVersionMngt->get(QNetworkRequest(QUrl("https://api.github.com/repos/DATA35DELETE/Data-Music-Player/releases/latest")));
 }
 
 void MainWindow::iconsUpdate()
 {
-    configurer->setIcon(ui->musicControl, QString::fromUtf8(":/assets/icons/pause.svg"));
+    if(player->isPlaying())
+        configurer->setIcon(ui->musicControl, QString::fromUtf8(":/assets/icons/pause.svg"));
+    else
+        configurer->setIcon(ui->musicControl, QString::fromUtf8(":/assets/icons/play.svg"));
+    if(player->isPlaying())
+        configurer->setIcon(card->musicCardControl, QString::fromUtf8(":/assets/icons/pause.svg"));
+    else
+        configurer->setIcon(card->musicCardControl, QString::fromUtf8(":/assets/icons/play.svg"));
     configurer->setIcon(ui->musicAfter, QString::fromUtf8(":/assets/icons/skip-forward.svg"));
     configurer->setIcon(ui->musicBefore, QString::fromUtf8(":/assets/icons/skip-back.svg"));
-    configurer->setIcon(ui->musicMod, QString::fromUtf8(":/assets/icons/repeat.svg"));
+    if(mod == 0)
+        configurer->setIcon(ui->musicMod, QString::fromUtf8(":/assets/icons/repeat.svg"));
+    else if(mod == 1)
+        configurer->setIcon(ui->musicMod, QString::fromUtf8(":/assets/icons/repeat-1.svg"));
+    else
+        configurer->setIcon(ui->musicMod, QString::fromUtf8(":/assets/icons/shuffle.svg"));
     configurer->setIcon(ui->musicVolumeButton, QString::fromUtf8(":/assets/icons/volume-2.svg"));
     configurer->setIcon(this, QString::fromUtf8(":/assets/icons/nota.svg"));
-    if(player->isAvailable())
-        if(player->metaData().value(QMediaMetaData::CoverArtImage).isNull())
-        {
-            configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-            configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
-        }
+    QPixmap temp;
+
+    if(!isPlaylists)
+    {
+        temp = musicMetadataExtractor(musics.at(iMusic)).getIcon();
+    }
+    else
+    {
+        temp = musicMetadataExtractor(playlistsMusics.at(iMusic)).getIcon();
+    }
+
+    if(temp.isNull())
+    {
+        configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
+        configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
+    }
     configurer->setIcon(ui->searcIcon, QString::fromUtf8(":/assets/icons/search.svg"));
+    configurer->setIcon(ui->label_20, QString::fromUtf8(":/assets/icons/search.svg"));
+    configurer->setIcon(ui->label_21, QString::fromUtf8(":/assets/icons/search.svg"));
+    configurer->setIcon(ui->label_22, QString::fromUtf8(":/assets/icons/search.svg"));
     configurer->setIcon(ui->musicCardButton, QString::fromUtf8(":/assets/icons/airplay.svg"));
     configurer->setIcon(ui->label_4, QString::fromUtf8(":/assets/icons/search.svg"));
     configurer->setIcon(ui->musicReloader, QString::fromUtf8(":/assets/icons/reset.svg"));
     configurer->setIcon(ui->playlistReloader, QString::fromUtf8(":/assets/icons/reset.svg"));
-    configurer->setIcon(card->musicCardControl, QString::fromUtf8(":/assets/icons/pause.svg"));
     configurer->setIcon(card->musicCardAfter, QString::fromUtf8(":/assets/icons/skip-forward.svg"));
     configurer->setIcon(card->musicCardBefore, QString::fromUtf8(":/assets/icons/skip-back.svg"));
     configurer->setIcon(card->musicCardClose, QString::fromUtf8(":/assets/icons/x.svg"));
@@ -197,6 +247,17 @@ void MainWindow::iconsUpdate()
     configurer->setIcon(ui->allMusicZipper, QString::fromUtf8(":/assets/icons/upload.svg"));
     configurer->setIcon(ui->musicCompDownload, QString::fromUtf8(":/assets/icons/download.svg"));
     configurer->setIcon(ui->playlistComposserButton, QString::fromUtf8(":/assets/icons/upload.svg"));
+
+    configurer->setIcon(ui->homeButton, QString::fromUtf8(":/assets/icons/entry.svg"));
+    configurer->setIcon(ui->allMusicsButton, QString::fromUtf8(":/assets/icons/allMusics.svg"));
+    configurer->setIcon(ui->playlistButton, QString::fromUtf8(":/assets/icons/playlist.svg"));
+    configurer->setIcon(ui->albumsButton, QString::fromUtf8(":/assets/icons/album.svg"));
+    configurer->setIcon(ui->artistButton, QString::fromUtf8(":/assets/icons/artist.svg"));
+    configurer->setIcon(ui->settingsButton, QString::fromUtf8(":/assets/icons/setting.svg"));
+    configurer->setIcon(ui->plugInButton, QString::fromUtf8(":/assets/icons/plugin.svg"));
+    configurer->setIcon(ui->musicsDownloadButton, QString::fromUtf8(":/assets/icons/download.svg"));
+
+    configurer->setIcon(ui->musicDownloadDirPathReset, QString::fromUtf8(":/assets/icons/reset.svg"));
 }
 
 void MainWindow::connectors()
@@ -208,9 +269,14 @@ void MainWindow::connectors()
 
             iconsUpdate();
 
+            configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
+            configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
+
             this->show();
 
             this->activateWindow();
+
+            isCurrentVersion();
         });
 
     connect(new QShortcut(QKeySequence("Alt+M"), ui->centralwidget), &QShortcut::activated, this,
@@ -1148,6 +1214,84 @@ void MainWindow::connectors()
                 }
             });
 
+    connect(ui->albumsSearcher, &QLineEdit::textChanged, this,
+            [=](const QString &text){
+                QListWidgetItem *item;
+
+                for (int i = 0; i < ui->albumsList->count(); ++i) {
+                    item = ui->albumsList->item(i);
+
+                    item->setHidden(false);
+                }
+
+                for (int i = 0; i < ui->albumsList->count(); ++i) {
+                    item = ui->albumsList->item(i);
+
+                    if(ui->albumsList->itemWidget(item)->toolTip().contains(text, Qt::CaseInsensitive))
+                        item->setHidden(false);
+                    else
+                        item->setHidden(true);
+                }
+            });
+
+    connect(ui->playlistSearcher, &QLineEdit::textChanged, this,
+            [=](const QString &text){
+                QListWidgetItem *item;
+
+                for (int i = 0; i < ui->playlistsList->count(); ++i) {
+                    item = ui->playlistsList->item(i);
+
+                    item->setHidden(false);
+                }
+
+                for (int i = 0; i < ui->playlistsList->count(); ++i) {
+                    item = ui->playlistsList->item(i);
+
+                    if(ui->playlistsList->itemWidget(item)->toolTip().contains(text, Qt::CaseInsensitive))
+                        item->setHidden(false);
+                    else
+                        item->setHidden(true);
+                }
+            });
+    connect(ui->artistsSearcher, &QLineEdit::textChanged, this,
+            [=](const QString &text){
+                QListWidgetItem *item;
+
+                for (int i = 0; i < ui->artistList->count(); ++i) {
+                    item = ui->artistList->item(i);
+
+                    item->setHidden(false);
+                }
+
+                for (int i = 0; i < ui->artistList->count(); ++i) {
+                    item = ui->artistList->item(i);
+
+                    if(ui->artistList->itemWidget(item)->toolTip().contains(text, Qt::CaseInsensitive))
+                        item->setHidden(false);
+                    else
+                        item->setHidden(true);
+                }
+            });
+    connect(ui->playlistsSearcher, &QLineEdit::textChanged, this,
+            [=](const QString &text){
+                QListWidgetItem *item;
+
+                for (int i = 0; i < ui->playlistsList->count(); ++i) {
+                    item = ui->playlistsList->item(i);
+
+                    item->setHidden(false);
+                }
+
+                for (int i = 0; i < ui->playlistsList->count(); ++i) {
+                    item = ui->playlistsList->item(i);
+
+                    if(ui->playlistsList->itemWidget(item)->toolTip().contains(text, Qt::CaseInsensitive))
+                        item->setHidden(false);
+                    else
+                        item->setHidden(true);
+                }
+            });
+
 
     connect(ui->musicReloader, &QPushButton::clicked, this,
     [=](){
@@ -1181,12 +1325,6 @@ void MainWindow::connectors()
 
     connect(ui->settingsSave, &QPushButton::clicked, this, &MainWindow::settingsSave_clicked);
     connect(ui->musicsPathAddingButton, &QPushButton::clicked, this, &MainWindow::musicsPathAddingButton_clicked);
-
-    connect(ui->nodejsTools, &QPushButton::clicked, this,
-    [this]()
-    {
-        QDesktopServices::openUrl(QUrl("https://nodejs.org/tr/download"));
-    });
 
     connect(ui->actionGithub, &QAction::triggered, this,
             [this]()
@@ -1348,6 +1486,14 @@ void MainWindow::connectors()
 
     if(isStartupNetAPI)
         connect(netAPI, &QUdpSocket::readyRead, this, &MainWindow::netAPI_readyRead);
+
+    ytDlpControl();
+    ffmpegControl();
+    nodeJsControl();
+
+    connect(ui->musicDownloadDirPathReset, &QPushButton::clicked, this, [=](){
+        ui->musicDownloadDir->setText(QString::fromStdString(QDir("../downloads").absolutePath().toStdString()));
+    });
 }
 void MainWindow::resizeEvent(QResizeEvent *event)
 {
@@ -2080,13 +2226,19 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
     if (!musicAuthor.isEmpty()) {
         ui->musicsAuthor->setText(musicAuthor);
         ui->statusbar->showMessage(QString(musicName).append(" | ").append(musicAuthor));
-        ui->musicsName->setText(musicName);
+        if(!isMusicCard)
+            ui->musicsName->setText(musicName);
+        else
+            card->musicName->setText(musicName);
     }
     else
     {
         ui->musicsAuthor->setText("Belirtilmemiş");
         ui->statusbar->showMessage(QString(musicName).append(" | ").append("Belirtilmemiş"));
-        ui->musicsName->setText(musicName);
+        if(!isMusicCard)
+            ui->musicsName->setText(musicName);
+        else
+            card->musicName->setText(musicName);
     }
 
     int s = player->duration() / 1000;
@@ -2132,9 +2284,11 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
     if(!thumbnail.isNull())
     {
+        thumbnail.save("../tempImage2", "JPEG");
+
         QImageReader rd("../tempImage2");
         rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
-        rd.setScaledSize(QSize(200,200));
+        rd.setScaledSize(QSize(180,180));
 
         QImage readBoku = rd.read();
 
@@ -2145,7 +2299,7 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
         cizici.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
 
         QPainterPath ciziciPath;
-        ciziciPath.addRoundedRect(yuvarlak.rect(), 40, 40);
+        ciziciPath.addRoundedRect(yuvarlak.rect(), 50, 50);
 
         cizici.setClipPath(ciziciPath);
         cizici.drawPixmap(0,0, QPixmap::fromImage(readBoku));
@@ -3114,7 +3268,7 @@ bool MainWindow::ffmpegControl()
     process.start("ffmpeg", QStringList() << "-version");
     process.waitForFinished();
 
-    if (process.exitCode() == 0) {
+    if (process.exitStatus() == QProcess::NormalExit) {
 
         ui->ffmpegTools->setEnabled(false);
 
@@ -3122,12 +3276,39 @@ bool MainWindow::ffmpegControl()
 
         return true;
     } else {
-        connect(ui->ffmpegTools, &QPushButton::clicked, this, &MainWindow::ffmpegDownload_clicked);
+        connect(ui->ffmpegTools, &QPushButton::clicked, this, &MainWindow::ffmpegDownload_clicked,
+                Qt::UniqueConnection);
 
         return false;
     }
 
 #endif
+}
+
+bool MainWindow::nodeJsControl()
+{
+    QProcess process;
+    process.start("nodejs", QStringList() << "-v");
+    process.waitForFinished();
+
+    if (process.exitStatus() == QProcess::NormalExit) {
+
+        ui->nodejsTools->setEnabled(false);
+
+        disconnect(ui->nodejsTools, &QPushButton::clicked, this, &MainWindow::nodeJs_Download);
+
+        return true;
+    } else {
+        connect(ui->nodejsTools, &QPushButton::clicked, this, &MainWindow::nodeJs_Download,
+                Qt::UniqueConnection);
+
+        return false;
+    }
+}
+
+void MainWindow::nodeJs_Download()
+{
+    QDesktopServices::openUrl(QUrl("https://nodejs.org/tr"));
 }
 
 void MainWindow::ffmpegDownload_clicked()
@@ -3176,7 +3357,7 @@ void MainWindow::ffmpegDownload_clicked()
 }
 bool MainWindow::ytDlpControl()
 {
-#ifdef WIN32
+#ifdef Q_OS_WIN
     if(!QFile::exists("../yt-dlp/yt-dlp.exe"))
 #else
     if(!QFile::exists("../yt-dlp/yt-dlp_linux"))
@@ -3528,7 +3709,7 @@ QString MainWindow::spotifyUrlToYoutube(QString url)
 
 void MainWindow::musicDownloadControl()
 {
-    if(ffmpegControl() && ytDlpControl())
+    if(ffmpegControl() && ytDlpControl() && ffmpegControl())
     {
         ui->musicDownloadUrl->setEnabled(true);
         ui->downloadButton->setEnabled(true);

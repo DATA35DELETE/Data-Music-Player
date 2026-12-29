@@ -239,6 +239,7 @@ QPixmap musicMetadataExtractor::getIcon()
 
         // Matroska (.mka/.mkv) ve diğer formatlardaki gömülü resimleri "PICTURE" anahtarıyla çek
         const auto pictures = f.file()->complexProperties("PICTURE");
+
         if (!pictures.isEmpty()) {
             // İlk resmi al (genellikle front cover)
             const TagLib::VariantMap &picMap = pictures.front();
@@ -267,4 +268,5 @@ QPixmap musicMetadataExtractor::getIcon()
         return QPixmap();
     }
 
+    return QPixmap();
 }

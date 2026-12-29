@@ -23,5 +23,10 @@
         <file>assets/icons/album.svg</file>
         <file>assets/icons/musicLyric.svg</file>
         <file>assets/icons/artist.svg</file>
+        <file>assets/icons/allMusics.svg</file>
+        <file>assets/icons/playlist.svg</file>
+        <file>assets/icons/plugin.svg</file>
+        <file>assets/icons/setting.svg</file>
+        <file>assets/icons/entry.svg</file>
     </qresource>
 </RCC>

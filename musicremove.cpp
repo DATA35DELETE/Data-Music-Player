@@ -11,7 +11,11 @@ musicremove::musicremove(QWidget *parent)
 {
     ui->setupUi(this);
 
+#ifdef Q_OS_WIN
     this->setWindowFlags(Qt::WindowType::SubWindow | Qt::WindowType::WindowStaysOnTopHint);
+#else
+    this->setWindowFlags(Qt::WindowType::SubWindow);
+#endif
 
     closeButton = ui->pushButton;
     remove = ui->musicRemoveCikar;

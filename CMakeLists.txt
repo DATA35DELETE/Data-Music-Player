@@ -49,6 +49,10 @@ if(${QT_VERSION_MAJOR} GREATER_EQUAL 6)
         about.h about.cpp about.ui
         ${APP_ICON_RESOURCE}
     )
+
+    target_include_directories(dataMusicPlayer PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/json/single_include"
+    )
 # Define target properties for Android with Qt 6 as:
 #    set_property(TARGET dataMusicPlayer APPEND PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR
 #                 ${CMAKE_CURRENT_SOURCE_DIR}/android)
@@ -85,8 +89,8 @@ target_link_libraries(dataMusicPlayer PRIVATE
     Qt${QT_VERSION_MAJOR}::Concurrent
     Qt${QT_VERSION_MAJOR}::Svg
     Qt${QT_VERSION_MAJOR}::DBus
-    nlohmann_json::nlohmann_json
     QHotkey::QHotkey
+    nlohmann_json::nlohmann_json
     ${TAGLIB_TARGET}
 )
 

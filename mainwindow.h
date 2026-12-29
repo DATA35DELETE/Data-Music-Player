@@ -34,6 +34,7 @@
 #include <QLayoutItem>
 
 #include <qhotkey.h>
+#include <nlohmann/json.hpp>
 
 #include "musiccard.h"
 #include "musicremove.h"
@@ -44,7 +45,7 @@
 
 #include <cstdio>
 
-#define VERSION "1.4v"
+#define VERSION "1.3.5v"
 
 #ifdef WIN32
 
@@ -108,6 +109,7 @@ public:
 
     bool ffmpegControl();
     bool ytDlpControl();
+    bool nodeJsControl();
 
     void musicDownloadControl();
 
@@ -119,6 +121,8 @@ public:
     void musicUnzipper();
 
     void initNetAPI();
+
+    void isCurrentVersion();
 
     Ui::MainWindow *ui;
     musicCard *card;
@@ -146,6 +150,8 @@ public slots:
     void ytDlpUpdate_clicked();
 
     void ffmpegDownload_clicked();
+
+    void nodeJs_Download();
 
     void netAPI_readyRead();
 

@@ -7,9 +7,14 @@ musicCard::musicCard(QWidget *parent)
 {
     ui->setupUi(this);
 
+#ifdef Q_OS_WIN
     this->setWindowFlags(Qt::WindowType::SubWindow | Qt::WindowType::WindowStaysOnTopHint);
+#else
+    this->setWindowFlags(Qt::WindowType::SubWindow);
+#endif
 
     musicCardThumbnails = ui->musicCardThumbnails;
+    musicName = ui->musicName;
 
     musicCardAfter = ui->musicCardAfter;
     musicCardBefore = ui->musicCardBefore;

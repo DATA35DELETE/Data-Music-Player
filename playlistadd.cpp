@@ -13,7 +13,11 @@ playlistadd::playlistadd(QWidget *parent)
     playlistIconButton = ui->playlistAddIcon;
     searchIcon = ui->label_5;
 
+#ifdef Q_OS_WIN
     this->setWindowFlags(Qt::WindowType::SubWindow | Qt::WindowType::WindowStaysOnTopHint);
+#else
+    this->setWindowFlags(Qt::WindowType::SubWindow);
+#endif
 
     connect(ui->playlistAddSearch, &QLineEdit::textChanged, this, &playlistadd::playlistAddMusic_textChanged);
     connect(ui->playlistAddIcon, &QPushButton::clicked, this, &playlistadd::playlistAddIcon_clicked);

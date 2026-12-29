@@ -20,6 +20,7 @@ public:
     ~musicCard();
 
     QLabel *musicCardThumbnails;
+    QLabel *musicName;
     QPushButton *musicCardAfter;
     QPushButton *musicCardControl;
     QPushButton *musicCardBefore;
