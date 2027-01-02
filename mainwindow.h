@@ -32,6 +32,9 @@
 #include <QHostAddress>
 #include <QLayout>
 #include <QLayoutItem>
+#include <QSystemTrayIcon>
+#include <QCloseEvent>
+#include <QWidgetAction>
 
 #include <qhotkey.h>
 #include <nlohmann/json.hpp>
@@ -116,6 +119,7 @@ public:
     void loadChangelog();
 
     void resizeEvent(QResizeEvent*) override;
+    void closeEvent(QCloseEvent *event) override;
 
     void musicZipper(QStringList);
     void musicUnzipper();
@@ -123,6 +127,8 @@ public:
     void initNetAPI();
 
     void isCurrentVersion();
+
+    void initTraySystem();
 
     Ui::MainWindow *ui;
     musicCard *card;
@@ -160,6 +166,9 @@ public slots:
     //void ayarlariKaydet_clicked();
 
 private:
+    QSystemTrayIcon *tray;
+    QMenu *trayMenu;
+
     MprisPlayer *mpris;
 
     settings_ctx *stt_ctx;

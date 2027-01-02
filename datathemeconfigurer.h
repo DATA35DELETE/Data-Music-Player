@@ -15,6 +15,7 @@
 #include <QMainWindow>
 #include <QMessageBox>
 #include <QFileDialog>
+#include <QSystemTrayIcon>
 
 enum Themes{
     Black,       // #FFFFFF
@@ -55,6 +56,7 @@ public:
 
     void setApplicationTheme(QApplication*);
     void setApplicationTheme(QApplication*, Themes);
+    void setWindowTheme(QMainWindow*, Themes);
 
     void setIcon(QPushButton*, QString);
     void setIcon(QLabel*, QString);
@@ -63,7 +65,10 @@ public:
     void setIcon(QMessageBox*, QString);
     void setIcon(QFileDialog*, QString);
     void setIcon(QAction*, QString);
+    void setIcon(QSystemTrayIcon*, QString);
     void setIcon(QString);
+
+    Themes compatibleTheme(QColor);
 
 Q_SIGNALS:
     void initFinished();

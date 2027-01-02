@@ -10,6 +10,7 @@
 #include <QImageReader>
 #include <QPainter>
 #include <QPainterPath>
+#include <QRgb>
 
 #include <mpegfile.h>
 #include <id3v2tag.h>
@@ -50,9 +51,11 @@ public:
     musicMetadataExtractor(QString);
 
     QString getName();
+    QString getFileName();
     QString getAlbum();
     QStringList getArtists();
     QPixmap getIcon();
+    QColor getAverageColor();
 };
 
 #endif // MUSICMETADATAEXTRACTOR_H

@@ -22,6 +22,7 @@ bool isPlaylists = false;
 bool isMusicCard = false;
 bool isAutoThemeUpdate = true;
 bool isStartupNetAPI = false;
+bool isNetAPIinLocalNetwork = false;
 
 QMediaPlayer *player;
 QMediaDevices *devices;
@@ -83,6 +84,14 @@ MainWindow::MainWindow(QWidget *parent)
     {
         isStartupNetAPI = settFile.value("netAPI").value<bool>();
     }
+    if(settFile.value("netAPIinLocalNetwork").isNull())
+    {
+        settFile.setValue("netAPIinLocalNetwork", false);
+    }
+    else
+    {
+        isNetAPIinLocalNetwork = settFile.value("netAPIinLocalNetwork").value<bool>();
+    }
 
     if(isAutoThemeUpdate)
         configurer = new dataThemeConfigurer();
@@ -137,6 +146,8 @@ MainWindow::MainWindow(QWidget *parent)
     musicsRead();
     playlistsRead();
     readFaw();
+
+    initTraySystem();
 
     connectors();
 
@@ -258,6 +269,8 @@ void MainWindow::iconsUpdate()
     configurer->setIcon(ui->musicsDownloadButton, QString::fromUtf8(":/assets/icons/download.svg"));
 
     configurer->setIcon(ui->musicDownloadDirPathReset, QString::fromUtf8(":/assets/icons/reset.svg"));
+    configurer->setIcon(ui->remoteShareButton, QString::fromUtf8(":/assets/icons/network.svg"));
+    configurer->setIcon(tray, QString::fromUtf8(":/assets/icons/nota.svg"));
 }
 
 void MainWindow::connectors()
@@ -288,6 +301,26 @@ void MainWindow::connectors()
             });
 
     /* Menubar Tema */
+    connect(ui->actionM_zik_al, &QAction::triggered, this, [=](){
+                QFileDialog fd;
+                fd.setWindowIconText("Müzik Oynatma");
+                configurer->setIcon(&fd, QString::fromUtf8(":/assets/icons/nota.svg"));
+                fd.setAcceptMode(QFileDialog::AcceptOpen);
+                fd.setNameFilter(QString("Müzik Dosyaları (*.mp3 *.opus *.m4a *.wav *.webm *.mka *.flac)"));
+
+                fd.exec();
+
+                if(!fd.selectedFiles().isEmpty())
+                {
+                    player->setSource(QUrl::fromLocalFile(fd.selectedFiles().at(0)));
+                    player->play();
+                }
+                else
+                {
+                    QMessageBox(QMessageBox::Warning, "Müzik Seçilmedi!", "Oynatılıcak bir müzik seçilmedi.").exec();
+                }
+    });
+
     connect(ui->actionSiyah, &QAction::triggered, this,
             [=](){
                 configurer->setApplicationTheme(qApp, Themes::Black);
@@ -522,8 +555,11 @@ void MainWindow::connectors()
             });
     connect(ui->actionT_m_ark_lar, &QAction::triggered, this,
             [=](){
-                isPlaylists = false;
-                player->pause();
+                if(isPlaylists == true)
+                {
+                    isPlaylists = false;
+                    player->pause();
+                }
                 iMusic = 0;
 
                 allMusicRead();
@@ -532,7 +568,11 @@ void MainWindow::connectors()
             });
     connect(ui->action_alma_Listeleri, &QAction::triggered, this,
             [=](){
-                isPlaylists = true;
+                if(isPlaylists == false)
+                {
+                    isPlaylists = true;
+                    player->pause();
+                }
                 player->pause();
                 iMusic = 0;
 
@@ -542,6 +582,9 @@ void MainWindow::connectors()
             });
     connect(ui->actionEklenti_Merkezi, &QAction::triggered, [=](){
         ui->pages->setCurrentWidget(ui->plugInPage);
+    });
+    connect(ui->actionYerel_A_dan_M_zik_steme, &QAction::triggered, [=](){
+        ui->pages->setCurrentWidget(ui->remoteSharePage);
     });
 
     connect(ui->actionTekli_Ekle, &QAction::triggered, this,
@@ -586,8 +629,11 @@ void MainWindow::connectors()
                     [=, &fd, &comboBox, &d](){
                         QMessageBox(QMessageBox::Icon::Information, "Başarılı!", "Seçilen müzikler eklendi.").exec();
 
-                        isPlaylists = false;
-                        player->pause();
+                        if(isPlaylists == true)
+                        {
+                            isPlaylists = false;
+                            player->pause();
+                        }
                         iMusic = 0;
 
                         musicsRead();
@@ -827,8 +873,11 @@ void MainWindow::connectors()
 
     connect(ui->actionAlb_mler, &QAction::triggered, this,
             [=](){
-                isPlaylists = true;
-                player->pause();
+                if(isPlaylists == false)
+                {
+                    isPlaylists = true;
+                    player->pause();
+                }
                 iMusic = 0;
 
                 ui->pages->setCurrentWidget(ui->albumsPage);
@@ -838,8 +887,11 @@ void MainWindow::connectors()
 
     connect(ui->actionSanat_lar, &QAction::triggered, this,
             [=](){
-                isPlaylists = true;
-                player->pause();
+                if(isPlaylists == false)
+                {
+                    isPlaylists = true;
+                    player->pause();
+                }
                 iMusic = 0;
 
                 ui->pages->setCurrentWidget(ui->artistsPage);
@@ -857,10 +909,17 @@ void MainWindow::connectors()
     [=](){
         ui->pages->setCurrentWidget(ui->musicDonwloadPage);
     });
+    connect(ui->remoteShareButton, &QPushButton::clicked, this,
+    [=](){
+        ui->pages->setCurrentWidget(ui->remoteSharePage);
+    });
     connect(ui->allMusicsButton, &QPushButton::clicked, this,
     [=](){
-        isPlaylists = false;
-        player->pause();
+        if(isPlaylists == true)
+        {
+            isPlaylists = false;
+            player->pause();
+        }
         iMusic = 0;
 
         allMusicRead();
@@ -869,8 +928,11 @@ void MainWindow::connectors()
     });
     connect(ui->albumsButton, &QPushButton::clicked, this,
             [=](){
-                isPlaylists = true;
-                player->pause();
+                if(isPlaylists == false)
+                {
+                    isPlaylists = true;
+                    player->pause();
+                }
                 iMusic = 0;
 
                 ui->pages->setCurrentWidget(ui->albumsPage);
@@ -879,8 +941,11 @@ void MainWindow::connectors()
             });
     connect(ui->artistButton, &QPushButton::clicked, this,
             [=](){
-                isPlaylists = true;
-                player->pause();
+                if(isPlaylists == false)
+                {
+                    isPlaylists = true;
+                    player->pause();
+                }
                 iMusic = 0;
 
                 ui->pages->setCurrentWidget(ui->artistsPage);
@@ -889,8 +954,11 @@ void MainWindow::connectors()
             });
     connect(ui->playlistButton, &QPushButton::clicked, this,
     [=](){
-        isPlaylists = true;
-        player->pause();
+        if(isPlaylists == false)
+        {
+            isPlaylists = true;
+            player->pause();
+        }
         iMusic = 0;
 
         ui->pages->setCurrentWidget(ui->playlists);
@@ -1119,8 +1187,11 @@ void MainWindow::connectors()
         if(i == nullptr)
             return;
 
-        isPlaylists = true;
-        player->pause();
+        if(isPlaylists == false)
+        {
+            isPlaylists = true;
+            player->pause();
+        }
         iMusic = 0;
 
         readPlaylist(QString(ui->playlistsList->itemWidget(i)->toolTip()).prepend("../playlists/"));
@@ -1139,8 +1210,11 @@ void MainWindow::connectors()
                 if(i == nullptr)
                     return;
 
-                isPlaylists = true;
-                player->pause();
+                if(isPlaylists == false)
+                {
+                    isPlaylists = true;
+                    player->pause();
+                }
                 iMusic = 0;
 
                 readPlaylist(QString(ui->albumsList->itemWidget(i)->toolTip()).prepend("../albums/"));
@@ -1159,8 +1233,11 @@ void MainWindow::connectors()
                 if(i == nullptr)
                     return;
 
-                isPlaylists = true;
-                player->pause();
+                if(isPlaylists == false)
+                {
+                    isPlaylists = true;
+                    player->pause();
+                }
                 iMusic = 0;
 
                 readPlaylist(QString(ui->artistList->itemWidget(i)->toolTip()).prepend("../artists/"));
@@ -1500,7 +1577,7 @@ void MainWindow::resizeEvent(QResizeEvent *event)
     if(event->size().width() < 1250)
     {
         ui->menus->setVisible(false);
-        ui->label->setVisible(false);
+        //ui->label->setVisible(false);
 
         if(event->size().width() < 1050)
         {
@@ -1518,9 +1595,17 @@ void MainWindow::resizeEvent(QResizeEvent *event)
     }
 
     ui->pages->setVisible(true);
-    ui->label->setVisible(true);
+    //ui->label->setVisible(true);
     ui->menus->setVisible(true);
     ui->musicCard->setMaximumWidth(270);
+}
+void MainWindow::closeEvent(QCloseEvent *event)
+{
+    setVisible(false);
+
+    tray->setVisible(true);
+
+    event->ignore();
 }
 
 void MainWindow::musicsRead()
@@ -2178,50 +2263,23 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
     QString musicAuthor;
 
-    if(!isPlaylists)
+    QStringList musicAuthors = musicMetadataExtractor(player->source().toLocalFile()).getArtists();
+
+    if(!musicAuthors.isEmpty())
     {
-        QStringList musicAuthors = musicMetadataExtractor(musics.at(iMusic)).getArtists();
+        for (auto jjj : musicAuthors) {
+            musicAuthor.append(jjj);
 
-        if(!musicAuthors.isEmpty())
-        {
-            for (auto jjj : musicAuthors) {
-                musicAuthor.append(jjj);
-
-                if(!jjj.contains(musicAuthors.back()))
-                    musicAuthor.append(", ");
-            }
-        }
-        else
-        {
-            musicAuthor = "Belirtilmemiş";
+            if(!jjj.contains(musicAuthors.back()))
+                musicAuthor.append(", ");
         }
     }
     else
     {
-        QStringList musicAuthors = musicMetadataExtractor(playlistsMusics.at(iMusic)).getArtists();
-
-
-        if(!musicAuthors.isEmpty())
-        {
-            for (auto jjj : musicAuthors) {
-                musicAuthor.append(jjj);
-
-                if(!jjj.contains(musicAuthors.back()))
-                    musicAuthor.append(", ");
-            }
-        }
-        else
-        {
-            musicAuthor = "Belirtilmemiş";
-        }
+         musicAuthor = "Belirtilmemiş";
     }
 
-
-    QString musicName;
-    if(!isPlaylists)
-        musicName = musicMetadataExtractor(musics.at(iMusic)).getName();
-    else
-        musicName = musicMetadataExtractor(playlistsMusics.at(iMusic)).getName();
+    QString musicName = musicMetadataExtractor(player->source().toLocalFile()).getName();
 
     if (!musicAuthor.isEmpty()) {
         ui->musicsAuthor->setText(musicAuthor);
@@ -2276,11 +2334,7 @@ void MainWindow::player_mediaStatusChanged(QMediaPlayer::MediaStatus status)
 
     ui->musicDuration->setText(prompt);
 
-    QPixmap thumbnail;
-    if(!isPlaylists)
-        thumbnail = musicMetadataExtractor(musics.at(iMusic)).getIcon();
-    else
-        thumbnail = musicMetadataExtractor(playlistsMusics.at(iMusic)).getIcon();
+    QPixmap thumbnail = musicMetadataExtractor(player->source().toLocalFile()).getIcon();
 
     if(!thumbnail.isNull())
     {
@@ -3532,8 +3586,11 @@ void MainWindow::medyaIndirme(QString url)
         connect(ytDlpIndirme, &QProcess::finished, this,
                 [=](int, QProcess::ExitStatus status)
                 {
-                    isPlaylists = false;
-                    player->pause();
+                    if(isPlaylists == true)
+                    {
+                        isPlaylists = false;
+                        player->pause();
+                    }
                     iMusic = 0;
 
                     if(status == QProcess::ExitStatus::NormalExit)
@@ -3952,313 +4009,568 @@ void MainWindow::musicUnzipper()
 
 void MainWindow::initNetAPI()
 {
-    netAPI = new QUdpSocket(this);
-    netAPI->bind(QHostAddress(QHostAddress::LocalHost), 1111);
-}
+    qDebug() << QString("01").toInt();
 
-// dmp : 1111 -> Data Music Player
-// dte : 2222 -> Data Text Editor
-// dar : 3333 -> Data Alarm
+    netAPI = new QUdpSocket(this);
+    if(!isNetAPIinLocalNetwork)
+        netAPI->bind(QHostAddress(QHostAddress::LocalHost), 1000);
+    else
+        netAPI->bind(QHostAddress(getIP()), 1000);
+}
 
 void MainWindow::netAPI_readyRead()
 {
+    // Format: type|xxx.xxx.xxx.xxx|port|requestNumber|extra;
+
+    // type;
+    // 0: İstek ilk kez karşı taraftan geldi
+    // 1: Karşı taraftan işlenmiş veri geldi
+
+    // request;
+    // 01: Mevcut müzik ismini alma
+    // 02: Mevcut müzik thumbnails'ı
+    // 03: Sonraki müziğe geç (only local)
+    // 04: Önceki müziğe geç (only local)
+    // 05: Mevcut müziği durdur (only local)
+    // 06: Mevcut müziği devam ettir (only local)
+    // 07: Mevcut müziği devam etme durumu (only local)
+    // 08: Geçerli tüm müziklerin bulunduğu liste
+    // 09: Geçerli tüm müziklerin bulunduğu listenin boyutu
+    // 10: Mevcut müziği gönder
+    // 11: Index'i girilen müziğin ismi
+    // 12: Index'i girilen müziğin thumbnails'ı
+    // 13: Index'i girilen müziği gönder
+    // 14: Index'i girilen müziğin çalma (only local)
+
     int rawInputSize = netAPI->pendingDatagramSize();
 
-    char *rawInput = (char*)std::calloc(9, sizeof(char));
+    char *rawInput = (char*)std::calloc(rawInputSize, sizeof(char));
     netAPI->readDatagram(rawInput, rawInputSize);
 
-    QByteArray input(rawInput, rawInputSize);
+    qDebug() << QString::fromUtf8(rawInput);
+    qDebug() << rawInputSize;
+
+    int type = 0;
+    QString ipAdress;
     int port = 0;
+    int requestNumber = 0;
 
-    if(input.startsWith("dte:"))
-    {
-        port = 2222;
-    }
-    else if(input.startsWith("dar:"))
-    {
-        port = 3333;
-    }
+    QStringList tokens =  QString::fromUtf8(rawInput).split("|");
 
-    qDebug() << input;
+    type = tokens.at(0).toInt();
+    ipAdress = tokens.at(1);
+    port = tokens.at(2).toInt();
+    requestNumber = tokens.at(3).toInt();
 
-    if(input.at(4) == '1')
+    if(type == 0)
     {
-        if(player->playbackState() == QMediaPlayer::PlayingState)
+        if(requestNumber == 1)
         {
-            QByteArray *msg;
+            QString musicName = musicMetadataExtractor(player->source().toLocalFile()).getName();
 
-            if(!isPlaylists)
-                msg = new QByteArray(QFileInfo(musics.at(iMusic)).fileName().remove(".mp3").remove(".opus").remove(".m4a").remove(".wav").remove(".webm").remove(".flac").toUtf8());
-            else
-                msg = new QByteArray(QFileInfo(playlistsMusics.at(iMusic)).fileName().remove(".mp3").remove(".opus").remove(".m4a").remove(".wav").remove(".webm").remove(".flac").toUtf8());
+            QString response = QString("%1|%2|%3|%4|0;%5")
+                               .arg("1", getIP(), "1000", "01", musicName);
 
-            int size = msg->size();
+            QByteArray responseData = QByteArray::fromStdString(response.toStdString());
 
-            for (int i = 0; i < 1024 - size; ++i) {
-                msg->append("\x00");
-            }
-
-            netAPI->writeDatagram(*msg, msg->size(), QHostAddress(QHostAddress::LocalHost), port);
-
-            delete msg;
+            netAPI->writeDatagram(responseData, responseData.size(), QHostAddress(ipAdress), port);
         }
-        else
+        else if(requestNumber == 2)
         {
-            QByteArray msg("notFound");
+            QPixmap thumbnail = musicMetadataExtractor(player->source().toLocalFile()).getIcon();
 
-            netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
-        }
-    }
-    else if(input.at(4) == '2')
-    {
-        if(player->isAvailable())
-        {
-            player->pause();
-        }
-    }
-    else if(input.at(4) == '3')
-    {
-        if(player->isAvailable())
-        {
-            player->play();
-        }
-    }
-    else if(input.at(4) == '4')
-    {
-        if(mod == 1)
-        {
-            mod = 0;
-
-            nextMusic(true);
-
-            mod = 1;
-        }
-        else
-            nextMusic(true);
-    }
-    else if(input.at(4) == '5')
-    {
-        if(mod == 1)
-        {
-            mod = 0;
-
-            nextMusic(false);
-
-            mod = 1;
-        }
-        else
-            nextMusic(false);
-    }
-    else if(input.at(4) == '6')
-    {
-        QString indexText;
-        int index = 0;
-
-        for (int i = 6; i < 1024; i++)
-        {
-            if(input.at(i) != '\x00')
+            if(thumbnail.isNull())
             {
-                indexText.append(input.at(i));
+                 QString response = QString("%1|%2|%3|%4|0;")
+                .arg("1", getIP(), "1000", "02");
+
+                QByteArray responseData = QByteArray::fromStdString(response.toStdString());
+
+                responseData.append("notFound");
+
+                netAPI->writeDatagram(responseData, responseData.size(), QHostAddress(ipAdress), port);
             }
             else
-                break;
-        }
-
-        index = indexText.toInt();
-
-        if(!isPlaylists)
-        {
-            if(musics.count() - 1 > index)
             {
-                player->stop();
+                thumbnail.save("../tempImage3", "JPEG");
+                QByteArray context;
 
-                iMusic = index;
+                QFile thumbnailFile("../tempImage3");
+                if(thumbnailFile.open(QFile::OpenModeFlag::ReadOnly))
+                {
+                    context = thumbnailFile.readAll();
+                }
+                thumbnailFile.close();
 
-                player->setSource(QUrl::fromLocalFile(musics.at(iMusic)));
+                int chunkSize = context.size() / 51200;
+                int onceSize = context.size() - (chunkSize * 51200);
 
+                QVector<QByteArray> contextList;
+
+                for (int i = 0; i < chunkSize; ++i) {
+                    contextList.append(context.sliced(0, 51200));
+                    context.remove(0, 51200);
+                }
+
+                if(onceSize > 0)
+                    contextList.append(context.sliced(0, onceSize));
+                context.clear();
+
+                auto _ = QtConcurrent::run([=](){
+                    QVector<QByteArray> tempContextList(contextList);
+                    QString musicName = musicMetadataExtractor(player->source().toLocalFile()).getName();
+
+                    for (auto i : tempContextList) {
+
+                        QByteArray response;
+                        //.arg("1", getIP(), "1000", "02", musicName, QString::fromUtf8(i));
+                        response.append("1");
+                        response.append("|");
+                        response.append(getIP().toUtf8());
+                        response.append("|");
+                        response.append("1000");
+                        response.append("|");
+                        response.append("02");
+                        response.append("|");
+                        response.append(musicName.toUtf8().append(".jpeg"));
+                        response.append(";");
+                        response.append(i);
+
+                        qDebug() << response.size();
+
+                        netAPI->writeDatagram(response, response.size(), QHostAddress(ipAdress), port);
+
+                        QThread::msleep(250);
+                    }
+                });
+            }
+        }
+        else if(requestNumber == 3)
+        {
+            if(!isNetAPIinLocalNetwork)
+            {
+                if(mod == 1)
+                {
+                    mod = 0;
+
+                    nextMusic(true);
+
+                    mod = 1;
+                }
+                else
+                    nextMusic(true);
+            }
+        }
+        else if(requestNumber == 4)
+        {
+            if(!isNetAPIinLocalNetwork)
+            {
+                if(mod == 1)
+                {
+                    mod = 0;
+
+                    nextMusic(false);
+
+                    mod = 1;
+                }
+                else
+                    nextMusic(false);
+            }
+        }
+        else if(requestNumber == 5)
+        {
+            if(!isNetAPIinLocalNetwork)
+            {
+                player->pause();
+            }
+        }
+        else if(requestNumber == 6)
+        {
+            if(!isNetAPIinLocalNetwork)
+            {
                 player->play();
-
-
-                QByteArray msg("ok");
-
-                netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
-            }
-            else
-            {
-                QByteArray msg("notMusicFound");
-
-                netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
             }
         }
-        else
+        else if(requestNumber == 7)
         {
-            if(playlistsMusics.count() - 1 < index)
+            if(!isNetAPIinLocalNetwork)
             {
-                player->stop();
+                QString response = QString("%1|%2|%3|%4|0;%5")
+                .arg("1", getIP(), "1000", "07", player->isPlaying() ? "Playing" : "Pause");
 
-                iMusic = index;
+                QByteArray responseData = QByteArray::fromStdString(response.toStdString());
 
-                player->setSource(QUrl::fromLocalFile(playlistsMusics.at(iMusic)));
+                netAPI->writeDatagram(responseData, responseData.size(), QHostAddress(ipAdress), port);
+            }
+        }
+        else if(requestNumber == 8)
+        {
+            QString response = QString("%1|%2|%3|%4|0;")
+            .arg("1", getIP(), "1000", "08");
 
-                player->play();
+            for (auto i : musics) {
+                response.append(musicMetadataExtractor(i).getName());
 
+                if(i != musics.back())
+                     response.append(QChar(0xA));
+            }
 
-                QByteArray msg("ok");
+            QByteArray responseData = QByteArray::fromStdString(response.toStdString());
 
-                netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
+            netAPI->writeDatagram(responseData, responseData.size(), QHostAddress(ipAdress), port);
+        }
+        else if(requestNumber == 9)
+        {
+            QString response = QString("%1|%2|%3|%4|0;%5")
+            .arg("1", getIP(), "1000", "09", QString::number(musics.size()));
+
+            QByteArray responseData = QByteArray::fromStdString(response.toStdString());
+
+            netAPI->writeDatagram(responseData, responseData.size(), QHostAddress(ipAdress), port);
+        }
+        else if(requestNumber == 10)
+        {
+            QByteArray context;
+
+            QFile musicFile(player->source().toLocalFile());
+            if(musicFile.open(QFile::OpenModeFlag::ReadOnly))
+            {
+                context = musicFile.readAll();
+            }
+            musicFile.close();
+
+            int chunkSize = context.size() / 51200;
+            int onceSize = context.size() - (chunkSize * 51200);
+
+            QVector<QByteArray> contextList;
+
+            for (int i = 0; i < chunkSize; ++i) {
+                contextList.append(context.sliced(0, 51200));
+                context.remove(0, 51200);
+            }
+
+            if(onceSize > 0)
+                contextList.append(context.sliced(0, onceSize));
+            context.clear();
+
+            auto _ = QtConcurrent::run([=](){
+                QVector<QByteArray> tempContextList(contextList);
+                QString musicName = musicMetadataExtractor(player->source().toLocalFile()).getFileName();
+
+                for (auto i : tempContextList) {
+
+                    QByteArray response;
+                    //.arg("1", getIP(), "1000", "10", musicName, QString::fromUtf8(i));
+                    response.append("1");
+                    response.append("|");
+                    response.append(getIP().toUtf8());
+                    response.append("|");
+                    response.append("1000");
+                    response.append("|");
+                    response.append("10");
+                    response.append("|");
+                    response.append(musicName.toUtf8());
+                    response.append(";");
+                    response.append(i);
+
+                    qDebug() << response.size();
+
+                    netAPI->writeDatagram(response, response.size(), QHostAddress(ipAdress), port);
+
+                    QThread::msleep(250);
+                }
+            });
+        }
+        else if(requestNumber == 11)
+        {
+            int i = 0;
+            QString iString;
+
+            QString iData = QString::fromUtf8(rawInput);
+            int serepatorIndex = iData.indexOf("11|") + 3;
+
+            for (int i = serepatorIndex; i < 10240; ++i) {
+                if(iData.at(i) == ';')
+                    break;
+
+                iString.append(iData.at(i));
+            }
+
+            i = iString.toInt();
+
+            if(musics.size() < i)
+            {
+                QString response = QString("%1|%2|%3|%4|0;%5")
+                                       .arg("1", getIP(), "1000", "11", "notFound");
+
+                QByteArray responseData = QByteArray::fromStdString(response.toStdString());
+
+                netAPI->writeDatagram(responseData, responseData.size(), QHostAddress(ipAdress), port);
             }
             else
             {
-                QByteArray msg("notMusicFound");
+                QString musicName = musicMetadataExtractor(musics.at(i)).getName();
 
-                netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
+                QString response = QString("%1|%2|%3|%4|0;%5")
+                                       .arg("1", getIP(), "1000", "11", musicName);
+
+                QByteArray responseData = QByteArray::fromStdString(response.toStdString());
+
+                netAPI->writeDatagram(responseData, responseData.size(), QHostAddress(ipAdress), port);
             }
         }
+        else if(requestNumber == 12)
+        {
+            int i = 0;
+            QString iString;
 
+            QString iData = QString::fromUtf8(rawInput);
+            int serepatorIndex = iData.indexOf("12|") + 3;
+
+            for (int i = serepatorIndex; i < 10240; ++i) {
+                if(iData.at(i) == ';')
+                    break;
+
+                iString.append(iData.at(i));
+            }
+
+            i = iString.toInt();
+
+            if(musics.size() < i)
+            {
+                QString response = QString("%1|%2|%3|%4|0;%5")
+                .arg("1", getIP(), "1000", "12", "notFound");
+
+                QByteArray responseData = QByteArray::fromStdString(response.toStdString());
+
+                netAPI->writeDatagram(responseData, responseData.size(), QHostAddress(ipAdress), port);
+            }
+            else
+            {
+                QPixmap thumbnail = musicMetadataExtractor(musics.at(i)).getIcon();
+
+                if(thumbnail.isNull())
+                {
+                    QString response = QString("%1|%2|%3|%4|0;")
+                    .arg("1", getIP(), "1000", "12");
+
+                    QByteArray responseData = QByteArray::fromStdString(response.toStdString());
+
+                    responseData.append("notFound");
+
+                    netAPI->writeDatagram(responseData, responseData.size(), QHostAddress(ipAdress), port);
+                }
+                else
+                {
+                    thumbnail.save("../tempImage3", "JPEG");
+                    QByteArray context;
+
+                    QFile thumbnailFile("../tempImage3");
+                    if(thumbnailFile.open(QFile::OpenModeFlag::ReadOnly))
+                    {
+                        context = thumbnailFile.readAll();
+                    }
+                    thumbnailFile.close();
+
+                    int chunkSize = context.size() / 51200;
+                    int onceSize = context.size() - (chunkSize * 51200);
+
+                    QVector<QByteArray> contextList;
+
+                    for (int ii = 0; ii < chunkSize; ++ii) {
+                        contextList.append(context.sliced(0, 51200));
+                        context.remove(0, 51200);
+                    }
+
+                    if(onceSize > 0)
+                        contextList.append(context.sliced(0, onceSize));
+                    context.clear();
+
+                    auto _ = QtConcurrent::run([=](){
+                        QVector<QByteArray> tempContextList(contextList);
+                        QString musicName = musicMetadataExtractor(musics.at(i)).getName();
+
+                        for (auto ii : tempContextList) {
+
+                            QByteArray response;
+                            //.arg("1", getIP(), "1000", "12", musicName, QString::fromUtf8(i));
+                            response.append("1");
+                            response.append("|");
+                            response.append(getIP().toUtf8());
+                            response.append("|");
+                            response.append("1000");
+                            response.append("|");
+                            response.append("12");
+                            response.append("|");
+                            response.append(musicName.toUtf8().append(".jpeg"));
+                            response.append(";");
+                            response.append(ii);
+
+                            qDebug() << response.size();
+
+                            netAPI->writeDatagram(response, response.size(), QHostAddress(ipAdress), port);
+
+                            QThread::msleep(250);
+                        }
+                    });
+                }
+            }
+        }
+        else if(requestNumber == 13)
+        {
+            int i = 0;
+            QString iString;
+
+            QString iData = QString::fromUtf8(rawInput);
+            int serepatorIndex = iData.indexOf("13|") + 3;
+
+            for (int i = serepatorIndex; i < 10240; ++i) {
+                if(iData.at(i) == ';')
+                    break;
+
+                iString.append(iData.at(i));
+            }
+
+            i = iString.toInt();
+
+            if(musics.size() < i)
+            {
+                QString response = QString("%1|%2|%3|%4|0;%5")
+                .arg("1", getIP(), "1000", "13", "notFound");
+
+                QByteArray responseData = QByteArray::fromStdString(response.toStdString());
+
+                netAPI->writeDatagram(responseData, responseData.size(), QHostAddress(ipAdress), port);
+            }
+            else
+            {
+
+                QByteArray context;
+
+                QFile musicFile(musics.at(i));
+                if(musicFile.open(QFile::OpenModeFlag::ReadOnly))
+                {
+                    context = musicFile.readAll();
+                }
+                musicFile.close();
+
+                int chunkSize = context.size() / 51200;
+                int onceSize = context.size() - (chunkSize * 51200);
+
+                QVector<QByteArray> contextList;
+
+                for (int ii = 0; ii < chunkSize; ++ii) {
+                    contextList.append(context.sliced(0, 51200));
+                    context.remove(0, 51200);
+                }
+
+                configurer->setIcon(ui->musicsThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
+                configurer->setIcon(card->musicCardThumbnails, QString::fromUtf8(":/assets/icons/nota.svg"));
+
+                if(onceSize > 0)
+                    contextList.append(context.sliced(0, onceSize));
+                context.clear();
+
+                auto _ = QtConcurrent::run([=](){
+                    QVector<QByteArray> tempContextList(contextList);
+                    QString musicName = musicMetadataExtractor(musics.at(i)).getFileName();
+
+                    for (auto ii : tempContextList) {
+
+                        QByteArray response;
+                        //.arg("1", getIP(), "1000", "10", musicName, QString::fromUtf8(i));
+                        response.append("1");
+                        response.append("|");
+                        response.append(getIP().toUtf8());
+                        response.append("|");
+                        response.append("1000");
+                        response.append("|");
+                        response.append("13");
+                        response.append("|");
+                        response.append(musicName.toUtf8());
+                        response.append(";");
+                        response.append(ii);
+
+                        qDebug() << response.size();
+
+                        netAPI->writeDatagram(response, response.size(), QHostAddress(ipAdress), port);
+
+                        QThread::msleep(250);
+                    }
+                });
+            }
+        }
+        else if(requestNumber == 14)
+        {
+            if(!isNetAPIinLocalNetwork)
+            {
+                int i = 0;
+                QString iString;
+
+                QString iData = QString::fromUtf8(rawInput);
+                int serepatorIndex = iData.indexOf("14|") + 3;
+
+                for (int i = serepatorIndex; i < 10240; ++i) {
+                    if(iData.at(i) == ';')
+                        break;
+
+                    iString.append(iData.at(i));
+                }
+
+                i = iString.toInt();
+
+                if(musics.size() > i)
+                {
+                    if(!isPlaylists)
+                    {
+                        player->setSource(QUrl::fromLocalFile(musics.at(i)));
+                        iMusic = i;
+                        player->play();
+                    }
+                }
+            }
+        }
     }
-    else if(input.at(4) == '7')
+    else if(type == 1)
     {
-        QByteArray msg("");
-
-        if(musics.isEmpty())
+        if(requestNumber == 8)
         {
-            msg.append("notFound");
+            QString data = QString::fromUtf8(rawInput);
+            int serepatorIndex = data.indexOf(";") + 1;
 
-            free(rawInput);
+            QString proccedData;
+            for (int i = serepatorIndex; i < 10240; ++i) {
+                if(data.at(i) == ';')
+                    break;
 
-            return;
+                proccedData.append(data.at(i));
+            }
+
+
         }
-
-        for (int i = 0; i < musics.count(); ++i) {
-            msg.append(i);
-            msg.append(":");
-            msg.append(musics.at(i).toStdString().c_str());
-            msg.append("\n");
-        }
-
-        netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
-    }
-    else if(input.at(4) == '8')
-    {
-        QByteArray msg("");
-
-        QString indexText;
-        int index = 0;
-
-        for (int i = 6; i < 1024; i++)
+        else if(requestNumber == 13)
         {
-            if(input.at(i) != '\x00')
+            QString nameData = QString::fromUtf8(rawInput);
+            int serepatorIndex = nameData.indexOf("13|") + 3;
+
+            QString name;
+            for (int i = serepatorIndex; i < 10240; ++i) {
+                if(nameData.at(i) == ';')
+                    break;
+
+                name.append(nameData.at(i));
+            }
+
+            QFile imageFile(name.prepend(QString(ui->musicsDownloadButton->text()).append("/")));
+            if(imageFile.open(QFile::OpenModeFlag::Append))
             {
-                indexText.append(input.at(i));
+                QByteArray data(rawInput, rawInputSize);
+                data.remove(0, data.indexOf(";") + 1);
+
+                imageFile.write(data);
             }
-            else
-                break;
+            imageFile.close();
         }
-
-        index = indexText.toInt();
-
-        if(musics.isEmpty())
-        {
-            msg.append("notFound");
-
-            free(rawInput);
-
-            return;
-        }
-
-        QString musicPath = QFileInfo(musics.at(index)).fileName();
-
-        musicPath.remove(".mp3").remove(".opus").remove(".m4a").remove(".wav").remove(".webm").remove(".flac");
-
-        musicPath.append(".jpeg");
-
-        musicPath.prepend("../thumbnails/");
-
-        qDebug() << musicPath;
-
-        if(QFile::exists(musicPath))
-        {
-            QFile musicThubnails(musicPath);
-            if(musicThubnails.open(QFile::OpenModeFlag::ReadOnly))
-            {
-                msg = musicThubnails.readAll();
-            }
-            musicThubnails.close();
-        }
-        else
-        {
-            msg = "<?xml version=\"1.0\" encoding=\"utf-8\"?><!-- Uploaded to: SVG Repo, www.svgrepo.com, Generator: SVG Repo Mixer Tools -->"
-                  "<svg fill=\"#FFF\" width=\"800px\" height=\"800px\" viewBox=\"0 0 256 256\" id=\"Flat\"" " xmlns=\"http://www.w3.org/2000/svg\">"
-                                                                                                                      "<path d=\"M215.38477,22.5415a12.00368,12.00368,0,0,0-10.29493-2.1831l-128,32A11.99928,11.99928,0,0,0,68,64V167.3501A39.99353,39.99353,0,1,0,92,204V73.36914l104-26v87.981A39.99353,39.99353,0,1,0,220,172V32A11.99843,11.99843,0,0,0,215.38477,22.5415ZM52,220a16,16,0,1,1,16-16A16.01833,16.01833,0,0,1,52,220Zm128-32a16,16,0,1,1,16-16A16.01833,16.01833,0,0,1,180,188Z\"/>"
-                                                                                                                      "</svg>";
-        }
-
-        netAPI->writeDatagram(msg, msg.size(), QHostAddress(QHostAddress::LocalHost), port);
-    }
-    else if(input.at(4) == '9')
-    {
-        QByteArray msg("");
-
-        QString indexText;
-        int index = 0;
-
-        for (int i = 6; i < 1024; i++)
-        {
-            if(input.at(i) != '\x00')
-            {
-                indexText.append(input.at(i));
-            }
-            else
-                break;
-        }
-
-        index = indexText.toInt();
-
-        if(musics.isEmpty())
-        {
-            msg.append("notFound");
-
-            free(rawInput);
-
-            return;
-        }
-
-        QString musicPath = musics.at(index);
-
-        qDebug() << musicPath;
-
-        QFile musicSoruce(musicPath);
-        if(musicSoruce.open(QFile::OpenModeFlag::ReadOnly))
-        {
-            msg = musicSoruce.readAll();
-        }
-        musicSoruce.close();
-
-        int chunkSize = msg.size() / 10240;
-        int increasedChunkSize = msg.size() - chunkSize * 10240;
-
-        QVector<QByteArray> *msgList = new QVector<QByteArray>;
-
-        for (int i = 0; i < chunkSize; ++i) {
-            msgList->append(msg.sliced(0, 10240));
-            msg.remove(0, 10240);
-        }
-
-        if(increasedChunkSize < 0)
-        {
-            msgList->append(msg.sliced(0, increasedChunkSize));
-            msg.remove(0, increasedChunkSize);
-        }
-
-        auto _ = QtConcurrent::run([=]()
-        {
-            for (auto i : *msgList) {
-                netAPI->writeDatagram(i, i.size(), QHostAddress(QHostAddress::LocalHost), port);
-
-                QThread::msleep(10);
-            }
-        });
-
     }
 
     free(rawInput);
@@ -4281,4 +4593,24 @@ QString MainWindow::getIP(){
         }
     }
     return QString();
+}
+
+void MainWindow::initTraySystem()
+{
+    tray = new QSystemTrayIcon(this);
+
+    tray->setToolTip("Data Music Player");
+
+    trayMenu = new QMenu(this);
+
+    connect(trayMenu->addAction("Çıkış"), &QAction::triggered, this, [=](){
+        qApp->quit();
+    });
+    connect(trayMenu->addAction("Uygulamaya Dön"), &QAction::triggered, this, [=](){
+        setVisible(true);
+
+        tray->setVisible(false);
+    });
+
+    tray->setContextMenu(trayMenu);
 }

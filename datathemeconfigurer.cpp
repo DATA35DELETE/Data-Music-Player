@@ -494,6 +494,95 @@ void dataThemeConfigurer::setApplicationTheme(QApplication* appPtr, Themes userT
 
     appPtr->setStyleSheet(qss);
 }
+void dataThemeConfigurer::setWindowTheme(QMainWindow* windowPtr, Themes userTheme){
+    QFile* qssFile;
+    QString qss;
+
+    if(userTheme == Themes::Black)
+    {
+        qssFile = new QFile("dataTheme/black.qss");
+    }
+    else if(userTheme == Themes::White)
+    {
+        qssFile = new QFile("dataTheme/white.qss");
+    }
+    else if(userTheme == Themes::GrayDark)
+    {
+        qssFile = new QFile("dataTheme/gray-dark.qss");
+    }
+    else if(userTheme == Themes::GrayLigth)
+    {
+        qssFile = new QFile("dataTheme/gray-light.qss");
+    }
+    else if(userTheme == Themes::RedDark)
+    {
+        qssFile = new QFile("dataTheme/red-dark.qss");
+    }
+    else if(userTheme == Themes::RedLight)
+    {
+        qssFile = new QFile("dataTheme/red-light.qss");
+    }
+    else if(userTheme == Themes::GreenDark)
+    {
+        qssFile = new QFile("dataTheme/green-dark.qss");
+    }
+    else if(userTheme == Themes::GreenLight)
+    {
+        qssFile = new QFile("dataTheme/green-light.qss");
+    }
+    else if(userTheme == Themes::BlueDark)
+    {
+        qssFile = new QFile("dataTheme/blue-dark.qss");
+    }
+    else if(userTheme == Themes::BlueLight)
+    {
+        qssFile = new QFile("dataTheme/blue-light.qss");
+    }
+    else if(userTheme == Themes::CyanDark)
+    {
+        qssFile = new QFile("dataTheme/cyan-dark.qss");
+    }
+    else if(userTheme == Themes::CyanLight)
+    {
+        qssFile = new QFile("dataTheme/cyan-light.qss");
+    }
+    else if(userTheme == Themes::PurpleDark)
+    {
+        qssFile = new QFile("dataTheme/purple-dark.qss");
+    }
+    else if(userTheme == Themes::PurpleLight)
+    {
+        qssFile = new QFile("dataTheme/purple-light.qss");
+    }
+    else if(userTheme == Themes::YellowDark)
+    {
+        qssFile = new QFile("dataTheme/yellow-dark.qss");
+    }
+    else if(userTheme == Themes::YellowLight)
+    {
+        qssFile = new QFile("dataTheme/yellow-light.qss");
+    }
+    else if(userTheme == Themes::OrangeDark)
+    {
+        qssFile = new QFile("dataTheme/orange-dark.qss");
+    }
+    else if(userTheme == Themes::OrangeLight)
+    {
+        qssFile = new QFile("dataTheme/orange-light.qss");
+    }
+    else if(userTheme == Themes::Default)
+    {
+        qssFile = new QFile();
+    }
+
+    if(qssFile->open(QFile::OpenModeFlag::ReadOnly))
+    {
+        qss = QTextStream(qssFile).readAll();
+    }
+    qssFile->close();
+
+    windowPtr->setStyleSheet(qss);
+}
 
 void dataThemeConfigurer::setIcon(QPushButton* buttonPtr, QString path)
 {
@@ -856,4 +945,228 @@ void dataThemeConfigurer::setIcon(QDialog* dialogPtr, QString path)
     copyImage.close();
 
     dialogPtr->setWindowIcon(QIcon(QString("dataTheme/icons/").append(QFileInfo(path).fileName()).append(".svg")));
+}
+void dataThemeConfigurer::setIcon(QSystemTrayIcon* trayPtr, QString path)
+{
+    QFile originalImage(path);
+    QString originalContext = "";
+
+    if (originalImage.open(QIODevice::ReadOnly)) {
+        originalContext = QString::fromUtf8(originalImage.readAll());
+        originalImage.close();
+    }
+
+    originalImage.close();
+
+    QString color = "";
+
+    if(theme == Themes::Black) color = "#FFFFFF";
+    else if(theme == Themes::White) color = "#111827";
+    else if(theme == Themes::GrayDark) color = "#B0B5C4";
+    else if(theme == Themes::GrayLigth) color = "#242830";
+    else if(theme == Themes::RedDark) color = "#FF1744";
+    else if(theme == Themes::RedLight) color = "#B71C1C";
+    else if(theme == Themes::GreenDark) color = "#00FF41";
+    else if(theme == Themes::GreenLight) color = "#1B5E20";
+    else if(theme == Themes::BlueDark) color = "#2979FF";
+    else if(theme == Themes::BlueLight) color = "#0D47A1";
+    else if(theme == Themes::CyanDark) color = "#00E5FF";
+    else if(theme == Themes::CyanLight) color = "#006064";
+    else if(theme == Themes::PurpleDark) color = "#D500F9";
+    else if(theme == Themes::PurpleLight) color = "#4A148C";
+    else if(theme == Themes::YellowDark) color = "#FFD600";
+    else if(theme == Themes::YellowLight) color = "#7F5F00";
+    else if(theme == Themes::OrangeDark) color = "#FF6D00";
+    else if(theme == Themes::OrangeLight) color = "#BF360C";
+    else if(theme == Themes::Default) color = "#FFFFFF";
+
+    originalContext.replace("currentColor", color);
+
+    QFile copyImage(QString("dataTheme/icons/").append(QFileInfo(path).fileName()).append(".svg"));
+    if(copyImage.open(QFile::WriteOnly))
+    {
+        QTextStream(&copyImage) << originalContext;
+    }
+    copyImage.close();
+
+    trayPtr->setIcon(QIcon(QString("dataTheme/icons/").append(QFileInfo(path).fileName()).append(".svg")));
+}
+
+Themes dataThemeConfigurer::compatibleTheme(QColor rgb){
+    qint64 rgbValue = rgb.rgb();
+
+    QString color;
+
+    // Cyan
+    if(4278231857 >= rgbValue)
+    {
+        if(theme == Themes::White || theme == Themes::BlueLight || theme == Themes::RedLight || theme == Themes::GreenLight || theme == Themes::GrayLigth || theme == Themes::CyanLight || theme == Themes::YellowLight || theme == Themes::OrangeLight || theme == Themes::PurpleLight)
+        {
+            color = "#006064";
+        }
+        else
+        {
+            color = "#00E5FF";
+        }
+    }
+    else
+    {
+        // Green
+        if(4279119536 >= rgbValue)
+        {
+            if(theme == Themes::White || theme == Themes::BlueLight || theme == Themes::RedLight || theme == Themes::GreenLight || theme == Themes::GrayLigth || theme == Themes::CyanLight || theme == Themes::YellowLight || theme == Themes::OrangeLight || theme == Themes::PurpleLight)
+            {
+                color = "#111827";
+            }
+            else
+            {
+                color = "#00FF41";
+            }
+        }
+        else
+        {
+            // White
+            if(4279310375 >= rgbValue)
+            {
+                if(theme == Themes::White || theme == Themes::BlueLight || theme == Themes::RedLight || theme == Themes::GreenLight || theme == Themes::GrayLigth || theme == Themes::CyanLight || theme == Themes::YellowLight || theme == Themes::OrangeLight || theme == Themes::PurpleLight)
+                {
+                    color = "#1B5E20";
+                }
+                else
+                {
+                    color = "#FFFFFF";
+                }
+            }
+            else
+            {
+                // Blue
+                if(4279984336 >= rgbValue)
+                {
+                    if(theme == Themes::White || theme == Themes::BlueLight || theme == Themes::RedLight || theme == Themes::GreenLight || theme == Themes::GrayLigth || theme == Themes::CyanLight || theme == Themes::YellowLight || theme == Themes::OrangeLight || theme == Themes::PurpleLight)
+                    {
+                        color = "#0D47A1";
+                    }
+                    else
+                    {
+                        color = "#2979FF";
+                    }
+                }
+                else
+                {
+                    // Gray
+                    if(4285165306 >= rgbValue)
+                    {
+                        if(theme == Themes::White || theme == Themes::BlueLight || theme == Themes::RedLight || theme == Themes::GreenLight || theme == Themes::GrayLigth || theme == Themes::CyanLight || theme == Themes::YellowLight || theme == Themes::OrangeLight || theme == Themes::PurpleLight)
+                        {
+                            color = "#242830";
+                        }
+                        else
+                        {
+                            color = "#B0B5C4";
+                        }
+                    }
+                    else
+                    {
+                        // Purple
+                        if(4287597250 >= rgbValue)
+                        {
+                            if(theme == Themes::White || theme == Themes::BlueLight || theme == Themes::RedLight || theme == Themes::GreenLight || theme == Themes::GrayLigth || theme == Themes::CyanLight || theme == Themes::YellowLight || theme == Themes::OrangeLight || theme == Themes::PurpleLight)
+                            {
+                                color = "#4A148C";
+                            }
+                            else
+                            {
+                                color = "#D500F9";
+                            }
+                        }
+                        else
+                        {
+
+                            // Yellow
+                            if(4290747008 >= rgbValue)
+                            {
+                                if(theme == Themes::White || theme == Themes::BlueLight || theme == Themes::RedLight || theme == Themes::GreenLight || theme == Themes::GrayLigth || theme == Themes::CyanLight || theme == Themes::YellowLight || theme == Themes::OrangeLight || theme == Themes::PurpleLight)
+                                {
+                                    color = "#7F5F00";
+                                }
+                                else
+                                {
+                                    color = "#FFD600";
+                                }
+                            }
+                            else
+                            {
+                                // Red
+                                if(4292549040 >= rgbValue)
+                                {
+                                    if(theme == Themes::White || theme == Themes::BlueLight || theme == Themes::RedLight || theme == Themes::GreenLight || theme == Themes::GrayLigth || theme == Themes::CyanLight || theme == Themes::YellowLight || theme == Themes::OrangeLight || theme == Themes::PurpleLight)
+                                    {
+                                        color = "#B71C1C";
+                                    }
+                                    else
+                                    {
+                                        color = "#FF1744";
+                                    }
+                                }
+                                else
+                                {
+                                    // Orange
+                                    if(4292825478 >= rgbValue)
+                                    {
+                                        if(theme == Themes::White || theme == Themes::BlueLight || theme == Themes::RedLight || theme == Themes::GreenLight || theme == Themes::GrayLigth || theme == Themes::CyanLight || theme == Themes::YellowLight || theme == Themes::OrangeLight || theme == Themes::PurpleLight)
+                                        {
+                                            color = "#BF360C";
+                                        }
+                                        else
+                                        {
+                                            color = "#FF6D00";
+                                        }
+                                    }
+                                    else
+                                    {
+                                        // Black
+                                        if(4294967295 >= rgbValue)
+                                        {
+                                            if(theme == Themes::White || theme == Themes::BlueLight || theme == Themes::RedLight || theme == Themes::GreenLight || theme == Themes::GrayLigth || theme == Themes::CyanLight || theme == Themes::YellowLight || theme == Themes::OrangeLight || theme == Themes::PurpleLight)
+                                            {
+                                                color = "#111827";
+                                            }
+                                            else
+                                            {
+                                                color = "#FFFFFF";
+                                            }
+                                        }
+                                        else
+                                        {
+                                            if(theme == Themes::Black) color = "#FFFFFF";
+                                            else if(theme == Themes::White) color = "#111827";
+                                            else if(theme == Themes::GrayDark) color = "#B0B5C4";
+                                            else if(theme == Themes::GrayLigth) color = "#242830";
+                                            else if(theme == Themes::RedDark) color = "#FF1744";
+                                            else if(theme == Themes::RedLight) color = "#B71C1C";
+                                            else if(theme == Themes::GreenDark) color = "#00FF41";
+                                            else if(theme == Themes::GreenLight) color = "#1B5E20";
+                                            else if(theme == Themes::BlueDark) color = "#2979FF";
+                                            else if(theme == Themes::BlueLight) color = "#0D47A1";
+                                            else if(theme == Themes::CyanDark) color = "#00E5FF";
+                                            else if(theme == Themes::CyanLight) color = "#006064";
+                                            else if(theme == Themes::PurpleDark) color = "#D500F9";
+                                            else if(theme == Themes::PurpleLight) color = "#4A148C";
+                                            else if(theme == Themes::YellowDark) color = "#FFD600";
+                                            else if(theme == Themes::YellowLight) color = "#7F5F00";
+                                            else if(theme == Themes::OrangeDark) color = "#FF6D00";
+                                            else if(theme == Themes::OrangeLight) color = "#BF360C";
+                                            else if(theme == Themes::Default) color = "#FFFFFF";
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return Black;
 }

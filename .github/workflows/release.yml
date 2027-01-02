@@ -40,6 +40,19 @@ jobs:
         run: |
           chmod +x buildPackages.sh
           ./buildPackages.sh "${{ needs.resolve-version.outputs.version }}" --only deb
+      - name: Smoke test .deb (15s)
+        run: |
+          set -euo pipefail
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./packages/*.deb xvfb
+          xvfb-run -a dataMusicPlayer &
+          APP_PID=$!
+          sleep 15
+          if ! kill -0 "$APP_PID" 2>/dev/null; then
+            echo "HATA: Uygulama 15 saniye dolmadan kapandı/çöktü!"
+            exit 1
+          fi
+          kill "$APP_PID" 2>/dev/null || true
+          wait "$APP_PID" 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: pkg-deb
@@ -55,6 +68,19 @@ jobs:
         run: |
           chmod +x buildPackages.sh
           ./buildPackages.sh "${{ needs.resolve-version.outputs.version }}" --only rpm
+      - name: Smoke test .rpm (15s)
+        run: |
+          set -euo pipefail
+          dnf install -y ./packages/*.rpm xorg-x11-server-Xvfb
+          xvfb-run -a dataMusicPlayer &
+          APP_PID=$!
+          sleep 15
+          if ! kill -0 "$APP_PID" 2>/dev/null; then
+            echo "HATA: Uygulama 15 saniye dolmadan kapandı/çöktü!"
+            exit 1
+          fi
+          kill "$APP_PID" 2>/dev/null || true
+          wait "$APP_PID" 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: pkg-rpm
@@ -70,6 +96,20 @@ jobs:
         run: |
           chmod +x buildPackages.sh
           ./buildPackages.sh "${{ needs.resolve-version.outputs.version }}" --only arch
+      - name: Smoke test .pkg.tar.zst (15s)
+        run: |
+          set -euo pipefail
+          pacman -U --noconfirm ./packages/*.pkg.tar.zst
+          pacman -S --needed --noconfirm xorg-server-xvfb
+          xvfb-run -a dataMusicPlayer &
+          APP_PID=$!
+          sleep 15
+          if ! kill -0 "$APP_PID" 2>/dev/null; then
+            echo "HATA: Uygulama 15 saniye dolmadan kapandı/çöktü!"
+            exit 1
+          fi
+          kill "$APP_PID" 2>/dev/null || true
+          wait "$APP_PID" 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: pkg-arch
@@ -85,6 +125,20 @@ jobs:
         run: |
           chmod +x buildPackages.sh
           ./buildPackages.sh "${{ needs.resolve-version.outputs.version }}" --only appimage
+      - name: Smoke test .AppImage (15s)
+        run: |
+          set -euo pipefail
+          DEBIAN_FRONTEND=noninteractive apt-get install -y xvfb
+          APPIMG="$(ls packages/*.AppImage | head -n 1)"
+          xvfb-run -a "$APPIMG" --appimage-extract-and-run &
+          APP_PID=$!
+          sleep 15
+          if ! kill -0 "$APP_PID" 2>/dev/null; then
+            echo "HATA: AppImage 15 saniye dolmadan kapandı/çöktü!"
+            exit 1
+          fi
+          kill "$APP_PID" 2>/dev/null || true
+          wait "$APP_PID" 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with:
           name: pkg-appimage
@@ -140,8 +194,10 @@ jobs:
             done
           }
           copy_ucrt_deps win-dist/dataMusicPlayer.exe
-          find win-dist -name "*.dll" | while read -r d; do
-            copy_ucrt_deps "$d"
+          for _pass in 1 2; do
+            find win-dist -name "*.dll" | while read -r d; do
+              copy_ucrt_deps "$d"
+            done
           done
 
       - name: Create .zip package
@@ -150,11 +206,23 @@ jobs:
           $ver = "${{ needs.resolve-version.outputs.version }}"
           New-Item -ItemType Directory -Force -Path "win-zip\DataMusicPlayer\app" | Out-Null
           Copy-Item -Path "win-dist\*" -Destination "win-zip\DataMusicPlayer\app" -Recurse -Force
-          @'
-          @echo off
-          start "" /D "%~dp0app" "%~dp0app\dataMusicPlayer.exe" %*
-          '@ | Set-Content -Encoding ASCII "win-zip\DataMusicPlayer\Data Music Player.bat"
+          $bat = @(
+            '@echo off',
+            'start "" /D "%~dp0app" "%~dp0app\dataMusicPlayer.exe" %*'
+          ) -join "`r`n"
+          Set-Content -Encoding ASCII -Path "win-zip\DataMusicPlayer\Data Music Player.bat" -Value $bat
           Compress-Archive -Path "win-zip\DataMusicPlayer" -DestinationPath "packages\dataMusicPlayer-$ver.zip" -Force
+
+      - name: Smoke test Windows binary (15s)
+        shell: pwsh
+        run: |
+          $proc = Start-Process -FilePath "win-zip\DataMusicPlayer\app\dataMusicPlayer.exe" -WorkingDirectory "win-zip\DataMusicPlayer\app" -PassThru
+          Start-Sleep -Seconds 15
+          if ($proc.HasExited) {
+            Write-Error "HATA: Windows uygulamasi 15 saniye dolmadan kapandi/coktu! ExitCode: $($proc.ExitCode)"
+            exit 1
+          }
+          Stop-Process -Id $proc.Id -Force
 
       - name: Create .msi installer (WiX)
         shell: pwsh
@@ -163,44 +231,38 @@ jobs:
           dotnet tool install --global wix --version 5.*
           $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
 
-          @"
-          <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
-            <Package Name="Data Music Player"
-                     Manufacturer="DATA35DELETE"
-                     Version="$ver"
-                     UpgradeCode="e7b3c9a1-4f2d-4c8a-9b1e-350935091350"
-                     Scope="perUser">
-              <MajorUpgrade DowngradeErrorMessage="Daha yeni bir Data Music Player surumu zaten yuklu." />
-              <MediaTemplate EmbedCab="yes" />
-              <Icon Id="AppIcon" SourceFile="icon.ico" />
-              <Property Id="ARPPRODUCTICON" Value="AppIcon" />
-
-              <StandardDirectory Id="LocalAppDataFolder">
-                <Directory Id="DMP_ROOT" Name="DataMusicPlayer">
-                  <Directory Id="INSTALLFOLDER" Name="app" />
-                </Directory>
-              </StandardDirectory>
-
-              <StandardDirectory Id="ProgramMenuFolder">
-                <Directory Id="ApplicationProgramsFolder" Name="Data Music Player" />
-              </StandardDirectory>
-
-              <Feature Id="ProductFeature" Title="Data Music Player" Level="1">
-                <Files Include="win-dist\**" Directory="INSTALLFOLDER" />
-                <Component Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Guid="a1b2c3d4-5e6f-4789-9012-350935091351">
-                  <Shortcut Id="ApplicationStartMenuShortcut"
-                            Name="Data Music Player"
-                            Description="Modern masaustu muzik calar"
-                            Target="[INSTALLFOLDER]dataMusicPlayer.exe"
-                            WorkingDirectory="INSTALLFOLDER"
-                            Icon="AppIcon" />
-                  <RemoveFolder Id="CleanUpShortCut" On="uninstall" />
-                  <RegistryValue Root="HKCU" Key="Software\DATA35DELETE\DataMusicPlayer" Name="installed" Type="integer" Value="1" KeyPath="yes" />
-                </Component>
-              </Feature>
-            </Package>
-          </Wix>
-          "@ | Set-Content -Encoding UTF8 installer.wxs
+          $wxs = @(
+            '<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">',
+            "  <Package Name=""Data Music Player"" Manufacturer=""DATA35DELETE"" Version=""$ver"" UpgradeCode=""e7b3c9a1-4f2d-4c8a-9b1e-350935091350"" Scope=""perUser"">",
+            '    <MajorUpgrade DowngradeErrorMessage="Daha yeni bir Data Music Player surumu zaten yuklu." />',
+            '    <MediaTemplate EmbedCab="yes" />',
+            '    <Icon Id="AppIcon" SourceFile="icon.ico" />',
+            '    <Property Id="ARPPRODUCTICON" Value="AppIcon" />',
+            '    <StandardDirectory Id="LocalAppDataFolder">',
+            '      <Directory Id="DMP_ROOT" Name="DataMusicPlayer">',
+            '        <Directory Id="INSTALLFOLDER" Name="app" />',
+            '      </Directory>',
+            '    </StandardDirectory>',
+            '    <StandardDirectory Id="ProgramMenuFolder">',
+            '      <Directory Id="ApplicationProgramsFolder" Name="Data Music Player" />',
+            '    </StandardDirectory>',
+            '    <Feature Id="ProductFeature" Title="Data Music Player" Level="1">',
+            '      <ComponentGroupRef Id="AppFiles" />',
+            '      <Component Id="StartMenuShortcut" Directory="ApplicationProgramsFolder" Guid="a1b2c3d4-5e6f-4789-9012-350935091351">',
+            '        <Shortcut Id="ApplicationStartMenuShortcut" Name="Data Music Player" Description="Modern masaustu muzik calar" Target="[INSTALLFOLDER]dataMusicPlayer.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />',
+            '        <RemoveFolder Id="CleanUpShortCut" On="uninstall" />',
+            '        <RegistryValue Root="HKCU" Key="Software\DATA35DELETE\DataMusicPlayer" Name="installed" Type="integer" Value="1" KeyPath="yes" />',
+            '      </Component>',
+            '    </Feature>',
+            '  </Package>',
+            '  <Fragment>',
+            '    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">',
+            '      <Files Include="win-dist\**" />',
+            '    </ComponentGroup>',
+            '  </Fragment>',
+            '</Wix>'
+          ) -join "`r`n"
+          Set-Content -Encoding UTF8 -Path "installer.wxs" -Value $wxs
 
           wix build installer.wxs -arch x64 -o "packages\dataMusicPlayer-$ver.msi"
 

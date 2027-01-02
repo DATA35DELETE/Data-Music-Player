@@ -28,5 +28,6 @@
         <file>assets/icons/plugin.svg</file>
         <file>assets/icons/setting.svg</file>
         <file>assets/icons/entry.svg</file>
+        <file>assets/icons/network.svg</file>
     </qresource>
 </RCC>

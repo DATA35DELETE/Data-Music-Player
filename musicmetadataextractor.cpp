@@ -26,6 +26,13 @@ QString musicMetadataExtractor::getName()
     return temp;
 }
 
+QString musicMetadataExtractor::getFileName()
+{
+    QString temp = QFileInfo(path).fileName();
+
+    return temp;
+}
+
 QString musicMetadataExtractor::getAlbum()
 {
     TagLib::FileRef f(TAGLIB_FILENAME(path));
@@ -269,4 +276,40 @@ QPixmap musicMetadataExtractor::getIcon()
     }
 
     return QPixmap();
+}
+QColor musicMetadataExtractor::getAverageColor()
+{
+    QPixmap thumbnail = getIcon();
+
+    if(thumbnail.isNull())
+    {
+        return QColor();
+    }
+    else
+    {
+        thumbnail.save("../tempImage4", "JPEG");
+        QImageReader rd("../tempImage4");
+        rd.setClipRect(QRect((rd.size().width() - rd.size().height()) / 2, 0,rd.size().height(),rd.size().height()));
+        rd.setScaledSize(QSize(100, 100));
+
+        QImage littleThumbnail = rd.read();
+
+        qint64 r = 0, g = 0, b = 0;
+
+        for (int xy = 0; xy < 100; ++xy) {
+            QColor pixel = QColor(littleThumbnail.pixel(xy,xy));
+
+            r += pixel.red();
+            g += pixel.green();
+            b += pixel.blue();
+        }
+
+        r /= 100;
+        g /= 100;
+        b /= 100;
+
+        return QColor(r,g,b);
+    }
+
+    return QColor();
 }
