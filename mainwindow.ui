@@ -427,18 +427,21 @@
        </layout>
       </widget>
       <widget class="QWidget" name="remoteSharePage">
+       <property name="enabled">
+        <bool>true</bool>
+       </property>
        <layout class="QGridLayout" name="gridLayout_15">
         <item row="6" column="0" colspan="2">
          <layout class="QHBoxLayout" name="horizontalLayout_5">
           <item>
-           <widget class="QPushButton" name="pushButton">
+           <widget class="QPushButton" name="remoteMusicsGet">
             <property name="text">
              <string>Karşı Taraftan Müzikleri İste</string>
             </property>
            </widget>
           </item>
           <item>
-           <widget class="QPushButton" name="pushButton_2">
+           <widget class="QPushButton" name="remoteMusicsDownload">
             <property name="text">
              <string>Seçilen Müzikleri İndir</string>
             </property>
@@ -447,7 +450,7 @@
          </layout>
         </item>
         <item row="3" column="1">
-         <widget class="QLabel" name="label_27">
+         <widget class="QLabel" name="myIP">
           <property name="text">
            <string>TextLabel</string>
           </property>
@@ -464,7 +467,7 @@
          </widget>
         </item>
         <item row="5" column="0" colspan="2">
-         <widget class="QListWidget" name="listWidget_3"/>
+         <widget class="QListWidget" name="remoteMusicList"/>
         </item>
         <item row="2" column="0">
          <widget class="QLabel" name="label_25">
@@ -493,7 +496,7 @@
            </widget>
           </item>
           <item>
-           <widget class="QLineEdit" name="lineEdit">
+           <widget class="QLineEdit" name="remoteIPOne">
             <property name="maximumSize">
              <size>
               <width>70</width>
@@ -510,7 +513,7 @@
            </widget>
           </item>
           <item>
-           <widget class="QLineEdit" name="lineEdit_2">
+           <widget class="QLineEdit" name="remoteIPTwo">
             <property name="maximumSize">
              <size>
               <width>70</width>
